@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="100%" height="100%">
+  <defs>
+    <linearGradient id="g1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F97316"/>
+      <stop offset="50%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="400" rx="24" fill="url(#g1)"/>
+  <circle cx="700" cy="80" r="140" fill="#FFFFFF" fill-opacity="0.05"/>
+  <circle cx="100" cy="320" r="180" fill="#FFFFFF" fill-opacity="0.05"/>
+  <g transform="translate(300, 110)">
+    <rect x="0" y="40" width="200" height="120" rx="8" fill="#FFFFFF" fill-opacity="0.15"/>
+    <polygon points="100,0 210,40 -10,40" fill="#FFFFFF" fill-opacity="0.9"/>
+    <rect x="30" y="70" width="30" height="40" rx="4" fill="#FFFFFF" fill-opacity="0.8"/>
+    <rect x="85" y="70" width="30" height="40" rx="4" fill="#FFFFFF" fill-opacity="0.8"/>
+    <rect x="140" y="70" width="30" height="40" rx="4" fill="#FFFFFF" fill-opacity="0.8"/>
+    <rect x="85" y="125" width="30" height="35" rx="2" fill="#F97316"/>
+  </g>
+  <text x="400" y="320" fill="#FFFFFF" font-size="28" font-family="system-ui, sans-serif" font-weight="bold" text-anchor="middle">Complexe Scolaire La Providence</text>
+  <text x="400" y="355" fill="#FED7AA" font-size="16" font-family="system-ui, sans-serif" text-anchor="middle">التميز في التعليم والتأطير الأكاديمي</text>
+</svg>

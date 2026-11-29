@@ -1,0 +1,325 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuthStore } from '../../store/useAuthStore';
+import { requestSafeLogout } from '../../lib/logoutGuard';
+import { parentAPI } from '../../services/parentApi';
+import {
+  User,
+  Lock,
+  Moon,
+  Sun,
+  LogOut,
+  ChevronRight,
+  CheckCircle2,
+  AlertTriangle,
+  Globe,
+} from 'lucide-react';
+
+export default function SettingsPage() {
+  const navigate = useNavigate();
+  const { user, updateUser } = useAuthStore();
+
+  const [firstName, setFirstName] = useState(user?.first_name || '');
+  const [lastName, setLastName] = useState(user?.last_name || '');
+  const [updatingProfile, setUpdatingProfile] = useState(false);
+  const [profileSuccess, setProfileSuccess] = useState(false);
+
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [updatingPassword, setUpdatingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordSuccess, setPasswordSuccess] = useState(false);
+
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    return document.documentElement.classList.contains('dark') ||
+      localStorage.getItem('theme') === 'dark';
+  });
+
+  const toggleDarkMode = () => {
+    if (isDarkMode) {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
+      setIsDarkMode(false);
+    } else {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
+      setIsDarkMode(true);
+    }
+  };
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setUpdatingProfile(true);
+    setProfileSuccess(false);
+
+    try {
+      await parentAPI.updateProfile({ first_name: firstName, last_name: lastName });
+      updateUser({
+        first_name: firstName,
+        last_name: lastName,
+      });
+      setProfileSuccess(true);
+      setTimeout(() => setProfileSuccess(false), 3000);
+    } catch (err: any) {
+      alert(err.response?.data?.message || 'تعذر تحديث البيانات');
+    } finally {
+      setUpdatingProfile(false);
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordError(null);
+    setPasswordSuccess(false);
+
+    if (newPassword.length < 6) {
+      setPasswordError('يجب ألا تقل كلمة المرور عن 6 أحرف أو أرقام');
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setPasswordError('كلمتا المرور غير متطابقتين');
+      return;
+    }
+
+    setUpdatingPassword(true);
+    try {
+      await parentAPI.changePassword({
+        current_password: currentPassword,
+        new_password: newPassword,
+      });
+      setPasswordSuccess(true);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setTimeout(() => setPasswordSuccess(false), 3000);
+    } catch (err: any) {
+      const msg = err.response?.data?.message || err.message || 'تعذر تغيير كلمة المرور';
+      setPasswordError(msg);
+    } finally {
+      setUpdatingPassword(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await requestSafeLogout(() => navigate('/login'));
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Top Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => navigate(-1)}
+            className="p-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-indigo-600 cursor-pointer shadow-xs"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+          <div>
+            <h2 className="text-lg font-black text-slate-900 dark:text-white">إعدادات الحساب ⚙️</h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              تعديل البيانات الشخصية، كلمة المرور وتفضيلات العرض
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* 1. Profile Info Form */}
+      <div className="bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-100 dark:border-slate-700/80 shadow-xs">
+        <h3 className="text-sm font-extrabold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
+          <User className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+          <span>البيانات الشخصية</span>
+        </h3>
+
+        {profileSuccess && (
+          <div className="p-3 mb-3 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 rounded-2xl text-xs flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4" />
+            <span>تم تحديث البيانات بنجاح</span>
+          </div>
+        )}
+
+        <form onSubmit={handleUpdateProfile} className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                الاسم الشخصي:
+              </label>
+              <input
+                type="text"
+                required
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:border-indigo-500"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                اللقب:
+              </label>
+              <input
+                type="text"
+                required
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:border-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+              رقم الهاتف المعتمد (للدخول):
+            </label>
+            <input
+              type="text"
+              disabled
+              value={user?.phone || ''}
+              className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-500 font-mono"
+            />
+          </div>
+
+          <div className="flex justify-end pt-1">
+            <button
+              type="submit"
+              disabled={updatingProfile}
+              className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer shadow-xs"
+            >
+              {updatingProfile ? 'جارٍ الحفظ...' : 'حفظ التعديلات'}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* 2. Change Password Form */}
+      <div className="bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-100 dark:border-slate-700/80 shadow-xs">
+        <h3 className="text-sm font-extrabold text-slate-900 dark:text-white mb-3 flex items-center gap-2">
+          <Lock className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+          <span>تغيير كلمة المرور</span>
+        </h3>
+
+        {passwordSuccess && (
+          <div className="p-3 mb-3 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 rounded-2xl text-xs flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4" />
+            <span>تم تغيير كلمة المرور بنجاح</span>
+          </div>
+        )}
+
+        {passwordError && (
+          <div className="p-3 mb-3 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 rounded-2xl text-xs flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4" />
+            <span>{passwordError}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleChangePassword} className="space-y-3">
+          <div>
+            <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+              كلمة المرور الحالية:
+            </label>
+            <input
+              type="password"
+              required
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:border-indigo-500"
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                كلمة المرور الجديدة:
+              </label>
+              <input
+                type="password"
+                required
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:border-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+                تأكيد الجديدة:
+              </label>
+              <input
+                type="password"
+                required
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700 text-slate-800 dark:text-slate-100 focus:outline-hidden focus:border-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end pt-1">
+            <button
+              type="submit"
+              disabled={updatingPassword}
+              className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer shadow-xs"
+            >
+              {updatingPassword ? 'جارٍ التحديث...' : 'تحديث كلمة المرور'}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* 3. Appearance & Preferences */}
+      <div className="bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-100 dark:border-slate-700/80 shadow-xs space-y-3">
+        <h3 className="text-sm font-extrabold text-slate-900 dark:text-white mb-2">
+          التفضيلات والعرض
+        </h3>
+
+        <div className="flex items-center justify-between py-2 border-b border-slate-100 dark:border-slate-700/60">
+          <div className="flex items-center gap-2.5">
+            {isDarkMode ? <Moon className="w-5 h-5 text-indigo-400" /> : <Sun className="w-5 h-5 text-amber-500" />}
+            <div>
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block">
+                المظهر الداكن (Dark Mode)
+              </span>
+              <span className="text-[11px] text-slate-400">
+                {isDarkMode ? 'الوضع الليلي مفعّل' : 'الوضع النهاري مفعّل'}
+              </span>
+            </div>
+          </div>
+
+          <button
+            onClick={toggleDarkMode}
+            className={`w-12 h-6 flex items-center rounded-full p-1 transition-colors cursor-pointer ${
+              isDarkMode ? 'bg-indigo-600 justify-end' : 'bg-slate-300 justify-start'
+            }`}
+          >
+            <span className="w-4 h-4 rounded-full bg-white shadow-xs" />
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between py-2">
+          <div className="flex items-center gap-2.5">
+            <Globe className="w-5 h-5 text-teal-500" />
+            <div>
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block">
+                لغة التطبيق
+              </span>
+              <span className="text-[11px] text-slate-400">
+                العربية (تونس)
+              </span>
+            </div>
+          </div>
+          <span className="text-xs font-bold text-slate-400">افتراضي</span>
+        </div>
+      </div>
+
+      {/* 4. Logout Action */}
+      <button
+        onClick={handleLogout}
+        className="w-full py-3.5 px-4 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/30 dark:hover:bg-rose-950/50 text-rose-600 dark:text-rose-300 text-xs font-black rounded-2xl border border-rose-200/80 dark:border-rose-900/60 flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+      >
+        <LogOut className="w-4 h-4" />
+        <span>تسجيل الخروج</span>
+      </button>
+    </div>
+  );
+}

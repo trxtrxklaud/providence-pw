@@ -1,0 +1,1085 @@
+/* ═══════════════════════════════════════════════════════════════════
+ * هوية «العناية» الجديدة — طبقة تجاوز المتغيّرات
+ * المرجع: app-parent-screens-direct-2.html / app-admin-screens-direct-2.html
+ *
+ * لا تلامس أي مكوّن: Tailwind v4 يترجم كل أداة لونية إلى var(--color-*)،
+ * فإعادة تعريف السلّم هنا تعيد تلوين الواجهة كاملة. يجب استيراد هذا الملف
+ * بعد tailwindcss و tokens.css حتى يتقدّم عليهما في cascade.
+ * ═══════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* ── الرموز الدلالية (المقابلة لـ :root في النموذج) ── */
+  --ink: #0e0e16;
+  --ink-2: #1a1a26;
+  --brand: #d3f34b;
+  --brand-deep: #b5d92c;
+  --brand-tint: #eef4d2;
+  --accent: #7c6cf5;
+  --accent-tint: #efedff;
+  --canvas: #f5f6f0;
+  --surface: #ffffff;
+  --line: #e6e8db;
+  --muted: #6f6f7a;
+  --faint: #b9b9c4;
+
+  /* ── السلّم المحايد: slate / gray / stone / neutral ──
+     50 ورق، 200 حدود، 600 نص ثانوي، 900/950 حبر، 850 أسطح ليلية */
+  --color-slate-50: #f5f6f0;
+  --color-slate-100: #eef0e6;
+  --color-slate-200: #e6e8db;
+  --color-slate-300: #d5d8c9;
+  --color-slate-400: #8d9186;
+  --color-slate-500: #8b8e86;
+  --color-slate-600: #6f6f7a;
+  --color-slate-700: #4d4d58;
+  --color-slate-800: #2a2a33;
+  --color-slate-900: #15151d;
+  --color-slate-950: #0e0e16;
+
+  --color-gray-50: #f5f6f0;
+  --color-gray-100: #eef0e6;
+  --color-gray-200: #e6e8db;
+  --color-gray-300: #d5d8c9;
+  --color-gray-400: #8d9186;
+  --color-gray-500: #8b8e86;
+  --color-gray-600: #6f6f7a;
+  --color-gray-700: #4d4d58;
+  --color-gray-800: #2a2a33;
+  --color-gray-900: #15151d;
+  --color-gray-950: #0e0e16;
+
+  --color-stone-50: #f6f5f0;
+  --color-stone-100: #eeece2;
+  --color-stone-200: #e4e1d4;
+  --color-stone-300: #d3cfbe;
+  --color-stone-400: #b0ab98;
+  --color-stone-500: #8c8774;
+  --color-stone-600: #6f6b5c;
+  --color-stone-700: #4f4c42;
+  --color-stone-800: #2c2a25;
+  --color-stone-900: #1b1a17;
+  --color-stone-950: #111110;
+
+  --color-neutral-50: #f5f6f0;
+  --color-neutral-100: #eef0e6;
+  --color-neutral-200: #e6e8db;
+  --color-neutral-300: #d5d8c9;
+  --color-neutral-400: #8d9186;
+  --color-neutral-500: #8b8e86;
+  --color-neutral-600: #6f6f7a;
+  --color-neutral-700: #4d4d58;
+  --color-neutral-800: #2a2a33;
+  --color-neutral-900: #15151d;
+  --color-neutral-950: #0e0e16;
+
+  /* ── اللايم: اللون الأساسي ──
+     300 هو لايم الهوية #d3f34b، و500 هو اللايم العميق #b5d92c */
+  --color-lime-50: #f2f8dc;
+  --color-lime-100: #e8f5b8;
+  --color-lime-200: #dcf38d;
+  --color-lime-300: #d3f34b;
+  --color-lime-400: #c4e83a;
+  --color-lime-500: #b5d92c;
+  --color-lime-600: #9fbf1f;
+  --color-lime-700: #7d9718;
+  --color-lime-800: #5f7314;
+  --color-lime-900: #485712;
+  --color-lime-950: #26300a;
+
+  /* الوردي كان هوية حساب الولي → صار لايمًا */
+  --color-pink-50: #f2f8dc;
+  --color-pink-100: #e8f5b8;
+  --color-pink-200: #dcf38d;
+  --color-pink-300: #d3f34b;
+  --color-pink-400: #c4e83a;
+  --color-pink-500: #b5d92c;
+  --color-pink-600: #9fbf1f;
+  --color-pink-700: #7d9718;
+  --color-pink-800: #5f7314;
+  --color-pink-900: #485712;
+  --color-pink-950: #26300a;
+
+  /* ── البنفسجي: اللون الثانوي (روابط، شارات، تحديد) ── */
+  --color-violet-50: #efedff;
+  --color-violet-100: #e3dfff;
+  --color-violet-200: #cac3ff;
+  --color-violet-300: #ada1fb;
+  --color-violet-400: #9285f8;
+  --color-violet-500: #7c6cf5;
+  --color-violet-600: #6d5df1;
+  --color-violet-700: #5746cf;
+  --color-violet-800: #4236a3;
+  --color-violet-900: #2f2775;
+  --color-violet-950: #1b1646;
+
+  --color-indigo-50: #efedff;
+  --color-indigo-100: #e3dfff;
+  --color-indigo-200: #cac3ff;
+  --color-indigo-300: #ada1fb;
+  --color-indigo-400: #9285f8;
+  --color-indigo-500: #7c6cf5;
+  --color-indigo-600: #6d5df1;
+  --color-indigo-700: #5746cf;
+  --color-indigo-800: #4236a3;
+  --color-indigo-900: #2f2775;
+  --color-indigo-950: #1b1646;
+
+  --color-purple-50: #efedff;
+  --color-purple-100: #e3dfff;
+  --color-purple-200: #cac3ff;
+  --color-purple-300: #ada1fb;
+  --color-purple-400: #9285f8;
+  --color-purple-500: #7c6cf5;
+  --color-purple-600: #6d5df1;
+  --color-purple-700: #5746cf;
+  --color-purple-800: #4236a3;
+  --color-purple-900: #2f2775;
+  --color-purple-950: #1b1646;
+
+  /* البرتقالي كان يُستعمل للتحديد والحالات النشطة → بنفسجي */
+  --color-orange-50: #efedff;
+  --color-orange-100: #e3dfff;
+  --color-orange-200: #cac3ff;
+  --color-orange-300: #ada1fb;
+  --color-orange-400: #9285f8;
+  --color-orange-500: #7c6cf5;
+  --color-orange-600: #6d5df1;
+  --color-orange-700: #5746cf;
+  --color-orange-800: #4236a3;
+  --color-orange-900: #2f2775;
+  --color-orange-950: #1b1646;
+
+  /* السماوي كان هوية المعلّم الذكر → بنفسجي (نفس هوية النموذج) */
+  --color-sky-50: #efedff;
+  --color-sky-100: #e3dfff;
+  --color-sky-200: #cac3ff;
+  --color-sky-300: #ada1fb;
+  --color-sky-400: #9285f8;
+  --color-sky-500: #7c6cf5;
+  --color-sky-600: #6d5df1;
+  --color-sky-700: #5746cf;
+  --color-sky-800: #4236a3;
+  --color-sky-900: #2f2775;
+  --color-sky-950: #1b1646;
+
+  /* الأزرق يبقى أزرق لكنه يُشدّ نحو النيلي: ألوان تصنيفات البيانات */
+  --color-blue-50: #eef2ff;
+  --color-blue-100: #dbe3ff;
+  --color-blue-200: #bccbff;
+  --color-blue-300: #95a9fd;
+  --color-blue-400: #7488f9;
+  --color-blue-500: #5b6ef0;
+  --color-blue-600: #4a58d6;
+  --color-blue-700: #3b45ab;
+  --color-blue-800: #2f3783;
+  --color-blue-900: #242b60;
+  --color-blue-950: #151937;
+
+  /* ── رموز tokens.css القديمة تتبع الهوية الجديدة ──
+     --role-primary يُستعمل كنص وحدود على الورق الفاتح، لذلك يسير مع
+     اللون الثاني (بنفسجي/تركوازي) بينما تبقى التعبئة بلون الهوية. */
+  --role-parent-primary: var(--accent);
+  --role-parent-secondary: var(--brand);
+  --role-parent-light: color-mix(in srgb, var(--brand) 18%, transparent);
+  --role-parent-glow: color-mix(in srgb, var(--accent) 26%, transparent);
+  --role-parent-gradient: linear-gradient(135deg, var(--ink) 0%, var(--ink-2) 100%);
+  --role-parent-mesh:
+    radial-gradient(at 0% 0%, color-mix(in srgb, var(--accent) 24%, transparent) 0px, transparent 50%),
+    radial-gradient(at 100% 100%, color-mix(in srgb, var(--brand) 26%, transparent) 0px, transparent 50%),
+    radial-gradient(at 50% 50%, color-mix(in srgb, var(--brand) 12%, transparent) 0px, transparent 50%);
+
+  --role-teacher-male-primary: var(--accent);
+  --role-teacher-male-secondary: var(--brand);
+  --role-teacher-male-light: color-mix(in srgb, var(--accent) 12%, transparent);
+  --role-teacher-male-glow: color-mix(in srgb, var(--accent) 26%, transparent);
+  --role-teacher-male-gradient: linear-gradient(135deg, var(--ink) 0%, var(--ink-2) 100%);
+  --role-teacher-male-mesh:
+    radial-gradient(at 0% 0%, color-mix(in srgb, var(--accent) 26%, transparent) 0px, transparent 50%),
+    radial-gradient(at 100% 100%, color-mix(in srgb, var(--brand) 24%, transparent) 0px, transparent 50%),
+    radial-gradient(at 50% 50%, color-mix(in srgb, var(--accent) 12%, transparent) 0px, transparent 50%);
+
+  --role-teacher-female-primary: var(--accent);
+  --role-teacher-female-secondary: var(--brand-deep);
+  --role-teacher-female-light: color-mix(in srgb, var(--brand) 20%, transparent);
+  --role-teacher-female-glow: color-mix(in srgb, var(--accent) 26%, transparent);
+  --role-teacher-female-gradient: linear-gradient(135deg, var(--ink) 0%, var(--ink-2) 100%);
+  --role-teacher-female-mesh:
+    radial-gradient(at 0% 0%, color-mix(in srgb, var(--brand) 26%, transparent) 0px, transparent 50%),
+    radial-gradient(at 100% 100%, color-mix(in srgb, var(--accent) 24%, transparent) 0px, transparent 50%),
+    radial-gradient(at 50% 50%, color-mix(in srgb, var(--brand) 14%, transparent) 0px, transparent 50%);
+
+  --role-admin-primary: var(--accent);
+  --role-admin-secondary: var(--brand);
+  --role-admin-light: color-mix(in srgb, var(--brand) 18%, transparent);
+  --role-admin-glow: color-mix(in srgb, var(--accent) 26%, transparent);
+  --role-admin-gradient: linear-gradient(135deg, var(--ink) 0%, var(--ink-2) 100%);
+  --role-admin-mesh:
+    radial-gradient(at 0% 0%, color-mix(in srgb, var(--ink) 40%, transparent) 0px, transparent 50%),
+    radial-gradient(at 100% 100%, color-mix(in srgb, var(--brand) 24%, transparent) 0px, transparent 50%),
+    radial-gradient(at 50% 50%, color-mix(in srgb, var(--accent) 16%, transparent) 0px, transparent 50%);
+}
+
+/* ── هوية الإدارة: ذهبي + تركوازي على نفس الحبر والورق ── */
+[data-role='admin'],
+[data-role='super-admin'],
+[data-role='super_admin'],
+[data-role='cashier'],
+[data-role='accountant'],
+[data-role='finance_operator'] {
+  --brand: #f59e0b;
+  --brand-deep: #d97706;
+  --brand-tint: #fef3c7;
+  --accent: #0d9488;
+  --accent-tint: #ccfbf1;
+
+  --color-lime-50: #fef7e0;
+  --color-lime-100: #fdeec4;
+  --color-lime-200: #fbdd8e;
+  --color-lime-300: #f8cb5c;
+  --color-lime-400: #f6b93a;
+  --color-lime-500: #f59e0b;
+  --color-lime-600: #d97706;
+  --color-lime-700: #b45309;
+  --color-lime-800: #8a4008;
+  --color-lime-900: #5c2c06;
+  --color-lime-950: #361a04;
+
+  --color-pink-50: #fef7e0;
+  --color-pink-100: #fdeec4;
+  --color-pink-200: #fbdd8e;
+  --color-pink-300: #f8cb5c;
+  --color-pink-400: #f6b93a;
+  --color-pink-500: #f59e0b;
+  --color-pink-600: #d97706;
+  --color-pink-700: #b45309;
+  --color-pink-800: #8a4008;
+  --color-pink-900: #5c2c06;
+  --color-pink-950: #361a04;
+
+  --color-indigo-50: #effcf9;
+  --color-indigo-100: #ccfbf1;
+  --color-indigo-200: #99f6e4;
+  --color-indigo-300: #5eead4;
+  --color-indigo-400: #2dd4bf;
+  --color-indigo-500: #0d9488;
+  --color-indigo-600: #0f766e;
+  --color-indigo-700: #115e59;
+  --color-indigo-800: #134e4a;
+  --color-indigo-900: #0b332f;
+  --color-indigo-950: #052020;
+
+  --color-purple-50: #effcf9;
+  --color-purple-100: #ccfbf1;
+  --color-purple-200: #99f6e4;
+  --color-purple-300: #5eead4;
+  --color-purple-400: #2dd4bf;
+  --color-purple-500: #0d9488;
+  --color-purple-600: #0f766e;
+  --color-purple-700: #115e59;
+  --color-purple-800: #134e4a;
+  --color-purple-900: #0b332f;
+  --color-purple-950: #052020;
+
+  --color-orange-50: #effcf9;
+  --color-orange-100: #ccfbf1;
+  --color-orange-200: #99f6e4;
+  --color-orange-300: #5eead4;
+  --color-orange-400: #2dd4bf;
+  --color-orange-500: #0d9488;
+  --color-orange-600: #0f766e;
+  --color-orange-700: #115e59;
+  --color-orange-800: #134e4a;
+  --color-orange-900: #0b332f;
+  --color-orange-950: #052020;
+
+  --color-sky-50: #effcf9;
+  --color-sky-100: #ccfbf1;
+  --color-sky-200: #99f6e4;
+  --color-sky-300: #5eead4;
+  --color-sky-400: #2dd4bf;
+  --color-sky-500: #0d9488;
+  --color-sky-600: #0f766e;
+  --color-sky-700: #115e59;
+  --color-sky-800: #134e4a;
+  --color-sky-900: #0b332f;
+  --color-sky-950: #052020;
+}
+
+/* ── الوضع الليلي: الأسطح تتبع الحبر، والحدود والنصوص تنعكس ── */
+.dark {
+  --canvas: #0e0e16;
+  --surface: #171822;
+  --line: #2e303e;
+  --muted: #c2c5ba;
+  --faint: #8e9287;
+
+  --color-slate-50: #151620;
+  --color-slate-100: #1d1f2b;
+  --color-slate-200: #2b2d3c;
+  --color-slate-300: #3c3f52;
+  --color-slate-800: #1e202d;
+  --color-slate-900: #151620;
+  --color-slate-950: #0e0e16;
+
+  --color-gray-50: #151620;
+  --color-gray-100: #1d1f2b;
+  --color-gray-200: #2b2d3c;
+  --color-gray-300: #3c3f52;
+
+  --color-neutral-50: #151620;
+  --color-neutral-100: #1d1f2b;
+  --color-neutral-200: #2b2d3c;
+  --color-neutral-300: #3c3f52;
+}
+
+/* ── الوضع الليلي: فكّ الاشتباك بين السطح والنص وحماية الحقول والنوافذ ── */
+.dark .text-slate-50, .dark .dark\:text-slate-50,
+.dark .text-gray-50, .dark .dark\:text-gray-50,
+.dark .text-neutral-50, .dark .dark\:text-neutral-50,
+.dark .text-stone-50, .dark .dark\:text-stone-50 {
+  color: #f4f5ef;
+}
+
+.dark .text-slate-100, .dark .dark\:text-slate-100,
+.dark .text-gray-100, .dark .dark\:text-gray-100,
+.dark .text-neutral-100, .dark .dark\:text-neutral-100,
+.dark .text-stone-100, .dark .dark\:text-stone-100 {
+  color: #eceee6;
+}
+
+.dark .text-slate-200, .dark .dark\:text-slate-200,
+.dark .text-gray-200, .dark .dark\:text-gray-200,
+.dark .text-neutral-200, .dark .dark\:text-neutral-200,
+.dark .text-stone-200, .dark .dark\:text-stone-200 {
+  color: #dfe1d8;
+}
+
+.dark .text-slate-300, .dark .dark\:text-slate-300,
+.dark .text-gray-300, .dark .dark\:text-gray-300,
+.dark .text-neutral-300, .dark .dark\:text-neutral-300,
+.dark .text-stone-300, .dark .dark\:text-stone-300 {
+  color: #d3d6cc;
+}
+
+.dark .text-slate-400, .dark .dark\:text-slate-400,
+.dark .text-gray-400, .dark .dark\:text-gray-400,
+.dark .text-neutral-400, .dark .dark\:text-neutral-400,
+.dark .text-stone-400, .dark .dark\:text-stone-400 {
+  color: #a8aca0;
+}
+
+.dark .text-slate-500, .dark .dark\:text-slate-500,
+.dark .text-gray-500, .dark .dark\:text-gray-500,
+.dark .text-neutral-500, .dark .dark\:text-neutral-500,
+.dark .text-stone-500, .dark .dark\:text-stone-500 {
+  color: #b6baae;
+}
+
+/* داخل الشاشات الداخلية (.school-doodle-bg) تُحوَّل الأسطح البيضاء غير المخصّصة
+   وحقول الإدخال والنصوص الداكنة تلقائياً لضمان عدم ظهور نص أبيض على أبيض أو أسود على أسود */
+.dark .school-doodle-bg .bg-white:not(.enaya-logo):not(.enaya-logo-mark) {
+  background-color: #171822;
+}
+
+.dark .school-doodle-bg .text-slate-600,
+.dark .school-doodle-bg .text-gray-600,
+.dark .school-doodle-bg .text-neutral-600,
+.dark .school-doodle-bg .text-stone-600 {
+  color: #c5c9be;
+}
+
+.dark .school-doodle-bg .text-slate-700,
+.dark .school-doodle-bg .text-gray-700,
+.dark .school-doodle-bg .text-neutral-700,
+.dark .school-doodle-bg .text-stone-700 {
+  color: #d8dbd1;
+}
+
+.dark .school-doodle-bg .text-slate-800,
+.dark .school-doodle-bg .text-gray-800,
+.dark .school-doodle-bg .text-neutral-800,
+.dark .school-doodle-bg .text-stone-800 {
+  color: #e8eae2;
+}
+
+.dark .school-doodle-bg .text-slate-900,
+.dark .school-doodle-bg .text-slate-950,
+.dark .school-doodle-bg .text-gray-900,
+.dark .school-doodle-bg .text-neutral-900,
+.dark .school-doodle-bg .text-stone-900 {
+  color: #f4f5ef;
+}
+
+/* الحفاظ على النص الداكن المقصود صراحةً فوق الأزرار المضيئة في الوضع الليلي */
+.dark .school-doodle-bg .dark\:text-slate-950,
+.dark .school-doodle-bg .dark\:text-stone-950,
+.dark .school-doodle-bg .dark\:text-slate-900,
+.dark .school-doodle-bg .dark\:text-stone-900 {
+  color: #0e0e16;
+}
+
+.dark .school-doodle-bg input:not([type='checkbox']):not([type='radio']):not([type='range']),
+.dark .school-doodle-bg select,
+.dark .school-doodle-bg textarea {
+  background-color: #1e202d;
+  color: #f4f5ef;
+  border-color: #36394a;
+}
+
+.dark .school-doodle-bg input::placeholder,
+.dark .school-doodle-bg textarea::placeholder {
+  color: #969a8f;
+}
+
+.dark .school-doodle-bg select option {
+  background-color: #1e202d;
+  color: #f4f5ef;
+}
+
+/* ── العلامة المائية: شعار المدرسة أعلى كل شاشة داخلية ──
+   المواصفات §4: عتامة 50% وألوانه ظاهرة، تحت الشريط العلوي مباشرة، ثابت أثناء
+   التمرير. طبقة متدرّجة بلون الشاشة بنفس حجم الشعار وموضعه تعطي الـ50%
+   بلا أصل مرمّز بشفافية، فلا حاجة لإعادة توليد أي صورة. */
+.school-doodle-bg {
+  background-color: var(--canvas);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--canvas) 50%, transparent), color-mix(in srgb, var(--canvas) 50%, transparent)),
+    url('/brand/school-logo-v2.png');
+  background-repeat: no-repeat;
+  background-position: center 96px;
+  background-size: 42%;
+  background-attachment: scroll;
+}
+
+.dark .school-doodle-bg {
+  background-color: var(--ink);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--ink) 50%, transparent), color-mix(in srgb, var(--ink) 50%, transparent)),
+    url('/brand/school-logo-v2.png');
+}
+
+/* ── قشرة النموذج: شريط علوي حبري زجاجي + شريط سفلي عائم ── */
+.enaya-appbar {
+  background: color-mix(in srgb, var(--ink) 82%, transparent);
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  color: #fff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.enaya-appbar .enaya-logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--brand);
+  background: #fff;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+@media (min-width: 640px) {
+  .enaya-appbar .enaya-logo {
+    width: 46px;
+    height: 46px;
+  }
+}
+
+/* ── الشارة الكبيرة (الدخول/الاستهلال): قرص يملأ إطاره على مستوى الحواف ──
+   الأصل قصّ قرصي يمسّ حدوده الأربعة، فـ cover داخل مربّع يجعل حافة الشارة
+   تنطبق بالضبط على حافة الإطار: لا هامش أبيض ولا قطع للحلقة المعدنية.
+   الحلية ثابتة والحجم يُضبط من المستدعي (عرض/ارتفاع). */
+.enaya-logo-mark {
+  border-radius: 50%;
+  object-fit: cover;
+  background: #fff;
+  border: 5px solid #fff;
+  outline: 4px solid var(--brand);
+  box-shadow: 0 10px 30px rgba(10, 10, 20, 0.35);
+  flex-shrink: 0;
+  display: block;
+}
+
+/* الاستهلال ثلاثي الأبعاد: الحلقة البيضاء صارت حدّاً، فلا تُكرَّر في الظل */
+.enaya-logo-3d {
+  box-shadow:
+    0 24px 48px -12px rgba(14, 14, 22, 0.45),
+    0 0 35px 5px rgba(251, 191, 36, 0.30);
+}
+
+.enaya-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.2s ease, transform 0.15s ease;
+}
+
+@media (min-width: 640px) {
+  .enaya-icon-btn {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+.enaya-icon-btn:active {
+  transform: scale(0.92);
+}
+
+.enaya-role-badge {
+  background: var(--brand);
+  color: var(--ink);
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 4px 12px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.enaya-bottomnav {
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  backdrop-filter: blur(20px) saturate(1.5);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  border-radius: 26px;
+  box-shadow: 0 12px 32px rgba(10, 10, 20, 0.18);
+}
+
+.enaya-tab {
+  /* النموذج يستعمل --faint هنا، لكنه على زجاج الشريط 1.9:1 فقط (11px) → يُرفع
+     إلى --muted: يبقى التراجع البصري مقروءاً في الوضعين (4.9:1 فاتح / 8:1 ليلي). */
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.enaya-tab .enaya-tab-ic {
+  width: 48px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.enaya-tab[aria-current='page'],
+.enaya-tab.is-active {
+  color: var(--ink);
+}
+
+.enaya-tab[aria-current='page'] .enaya-tab-ic,
+.enaya-tab.is-active .enaya-tab-ic {
+  background: var(--brand);
+  color: var(--ink);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--brand-deep) 50%, transparent);
+}
+
+.dark .enaya-tab[aria-current='page'],
+.dark .enaya-tab.is-active {
+  color: var(--brand);
+}
+
+.dark .enaya-bottomnav {
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+/* ── لمسات عامة على الورق الجديد ── */
+::selection {
+  background: var(--brand);
+  color: var(--ink);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--faint);
+}
+
+/* ── تدرّجات شاشة الدخول: من الوردي/السماوي إلى ورق الهوية ──
+   تبقى فاتحة كما في الأصل حتى لا تنكسر تباينات الحقول والنصوص فوقها. */
+.mesh-gradient-parent {
+  background:
+    radial-gradient(at 10% 15%, color-mix(in srgb, var(--accent) 18%, transparent) 0px, transparent 55%),
+    radial-gradient(at 90% 85%, color-mix(in srgb, var(--brand) 34%, transparent) 0px, transparent 55%),
+    linear-gradient(180deg, #fbfbe8 0%, #f4f8dc 50%, #eef4d2 100%);
+}
+
+.mesh-gradient-teacher-male {
+  background:
+    radial-gradient(at 10% 15%, color-mix(in srgb, var(--accent) 22%, transparent) 0px, transparent 55%),
+    radial-gradient(at 90% 85%, color-mix(in srgb, var(--brand) 30%, transparent) 0px, transparent 55%),
+    linear-gradient(180deg, #f7f6ff 0%, #efedff 50%, #e6e2ff 100%);
+}
+
+.mesh-gradient-teacher-female {
+  background:
+    radial-gradient(at 12% 18%, color-mix(in srgb, var(--brand) 38%, transparent) 0px, transparent 55%),
+    radial-gradient(at 88% 82%, color-mix(in srgb, var(--accent) 16%, transparent) 0px, transparent 55%),
+    linear-gradient(180deg, #fbfbe8 0%, #f2f8dc 50%, #e8f5b8 100%);
+}
+
+.mesh-gradient-admin {
+  background:
+    radial-gradient(at 12% 18%, color-mix(in srgb, #f59e0b 24%, transparent) 0px, transparent 55%),
+    radial-gradient(at 88% 82%, color-mix(in srgb, #0d9488 16%, transparent) 0px, transparent 55%),
+    linear-gradient(180deg, #fffdf7 0%, #fef7e0 50%, #fdeec4 100%);
+}
+
+.dark .mesh-gradient-parent,
+.dark .mesh-gradient-teacher-male,
+.dark .mesh-gradient-teacher-female,
+.dark .mesh-gradient-admin {
+  background:
+    radial-gradient(at 15% 15%, color-mix(in srgb, var(--role-primary, var(--accent)) 22%, transparent) 0px, transparent 55%),
+    radial-gradient(at 85% 85%, color-mix(in srgb, var(--brand) 14%, transparent) 0px, transparent 55%),
+    linear-gradient(180deg, #0b1120 0%, #0f172a 55%, #090d16 100%);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+ * واجهة تسجيل الدخول بأسلوب FENNEC — تظليل موضعي ونموذج مدمج متناسق مع المشهد
+ * ═══════════════════════════════════════════════════════════════════ */
+
+/* تظليل موضعي يحافظ على ظهور المشهد الكامل مع ضمان وضوح النصوص والنموذج */
+.enaya-login-backdrop-overlay {
+  background:
+    radial-gradient(circle at 65% 28%, rgba(28, 14, 4, 0.42) 0%, rgba(28, 14, 4, 0.14) 48%, rgba(18, 9, 3, 0.34) 100%),
+    linear-gradient(180deg, rgba(24, 12, 4, 0.28) 0%, rgba(24, 12, 4, 0.12) 42%, rgba(20, 10, 3, 0.46) 100%);
+}
+
+.dark .enaya-login-backdrop-overlay {
+  background:
+    radial-gradient(circle at 65% 28%, rgba(10, 8, 6, 0.62) 0%, rgba(10, 8, 6, 0.38) 50%, rgba(8, 6, 5, 0.72) 100%),
+    linear-gradient(180deg, rgba(10, 8, 6, 0.50) 0%, rgba(10, 8, 6, 0.38) 45%, rgba(8, 6, 5, 0.76) 100%) !important;
+}
+
+/* كبسولة الهوية العلوية بأسلوب FENNEC */
+.enaya-fennec-brand-capsule {
+  background: rgba(24, 16, 10, 0.68);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  border: 1px solid rgba(254, 243, 199, 0.28);
+  box-shadow: 0 8px 22px rgba(15, 8, 3, 0.26);
+  color: #fffbeb;
+}
+
+.enaya-fennec-capsule-name {
+  color: #fffbeb;
+}
+
+.enaya-fennec-capsule-sep {
+  color: #fde68a;
+}
+
+.enaya-fennec-capsule-sub {
+  color: #fcd34d;
+}
+
+.enaya-fennec-location-pill {
+  background: rgba(24, 16, 10, 0.56);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(254, 243, 199, 0.22);
+  color: #fef3c7;
+}
+
+/* النصوص التربوية وعنوان المدرسة مباشرة فوق المشهد (مع تظليل موضعي ناعم خلف النص) */
+.enaya-fennec-scene-hero {
+  text-shadow: 0 2px 14px rgba(18, 9, 3, 0.65);
+}
+
+.enaya-login-title {
+  color: #ffffff;
+  text-shadow:
+    0 2px 18px rgba(18, 9, 3, 0.72),
+    0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+.enaya-login-subtitle {
+  color: #fde68a;
+  text-shadow: 0 1px 8px rgba(18, 9, 3, 0.75);
+}
+
+.enaya-login-quote-ar {
+  color: #fef3c7;
+  text-shadow:
+    0 2px 14px rgba(18, 9, 3, 0.78),
+    0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.enaya-login-quote-fr {
+  color: #f5f5f4;
+  text-shadow: 0 1px 10px rgba(18, 9, 3, 0.78);
+}
+
+.dark .enaya-login-title {
+  color: #ffffff;
+}
+
+.dark .enaya-login-subtitle {
+  color: #fcd34d;
+}
+
+.dark .enaya-login-quote-ar {
+  color: #fde68a;
+}
+
+.dark .enaya-login-quote-fr {
+  color: #e7e5e4;
+}
+
+/* بطاقة الدخول المدمجة — وضع نهاري دافئ متناسق مع المشهد، ووضع ليلي داكن عالي التباين */
+.enaya-login-card {
+  background-color: rgba(251, 248, 242, 0.88);
+  backdrop-filter: blur(18px) saturate(1.35);
+  -webkit-backdrop-filter: blur(18px) saturate(1.35);
+  border: 1px solid rgba(255, 250, 240, 0.78);
+  box-shadow:
+    0 18px 40px rgba(24, 12, 4, 0.28),
+    0 2px 8px rgba(24, 12, 4, 0.10);
+}
+
+.dark .enaya-login-card {
+  background-color: rgba(20, 16, 13, 0.86) !important;
+  backdrop-filter: blur(20px) saturate(1.4);
+  -webkit-backdrop-filter: blur(20px) saturate(1.4);
+  border-color: rgba(251, 191, 36, 0.20) !important;
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.62),
+    0 2px 10px rgba(0, 0, 0, 0.35) !important;
+}
+
+.enaya-login-form-title {
+  color: #1c1917;
+}
+
+.dark .enaya-login-form-title {
+  color: #fafaf9;
+}
+
+.enaya-login-form-hint {
+  color: #57534e;
+}
+
+.dark .enaya-login-form-hint {
+  color: #d6d3d1;
+}
+
+/* شريط البوابات المدمج */
+.enaya-portal-strip {
+  background-color: rgba(231, 224, 212, 0.75);
+  border: 1px solid rgba(168, 162, 158, 0.32);
+}
+
+.dark .enaya-portal-strip {
+  background-color: rgba(38, 31, 25, 0.85);
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+.enaya-portal-tab {
+  color: #57534e;
+}
+
+.enaya-portal-tab:hover {
+  color: #1c1917;
+}
+
+.enaya-portal-tab.is-active {
+  background-color: #292018;
+  color: #fef3c7;
+  box-shadow: 0 2px 8px rgba(24, 12, 4, 0.22);
+}
+
+.dark .enaya-portal-tab {
+  color: #d6d3d1;
+}
+
+.dark .enaya-portal-tab:hover {
+  color: #ffffff;
+}
+
+.dark .enaya-portal-tab.is-active {
+  background-color: #d97706;
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(217, 119, 6, 0.35);
+}
+
+/* حقول الإدخال المدمجة */
+.enaya-login-label {
+  color: #292524;
+}
+
+.dark .enaya-login-label {
+  color: #f5f5f4;
+}
+
+.enaya-login-subhint {
+  color: #b45309;
+}
+
+.dark .enaya-login-subhint {
+  color: #fbbf24;
+}
+
+.enaya-login-input {
+  background-color: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(168, 162, 158, 0.45);
+  color: #1c1917;
+}
+
+.enaya-login-input::placeholder {
+  color: #78716c;
+}
+
+.enaya-login-input:focus {
+  background-color: #ffffff;
+  border-color: #b45309;
+  box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.16);
+}
+
+.dark .enaya-login-card .enaya-login-input {
+  background-color: rgba(12, 10, 9, 0.88) !important;
+  border-color: rgba(214, 211, 209, 0.24) !important;
+  color: #fafaf9 !important;
+}
+
+.dark .enaya-login-card .enaya-login-input::placeholder {
+  color: #a8a29e !important;
+}
+
+.dark .enaya-login-card .enaya-login-input:focus {
+  border-color: #f59e0b !important;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22) !important;
+}
+
+.enaya-login-input-icon {
+  color: #78716c;
+}
+
+.dark .enaya-login-input-icon {
+  color: #a8a29e;
+}
+
+.enaya-login-eye-btn {
+  color: #78716c;
+}
+
+.enaya-login-eye-btn:hover {
+  color: #1c1917;
+}
+
+.dark .enaya-login-eye-btn {
+  color: #d6d3d1;
+}
+
+.dark .enaya-login-eye-btn:hover {
+  color: #ffffff;
+}
+
+/* زر تسجيل الدخول الموحد المتناسق مع المشهد (بدون ظلال وردية) */
+.enaya-login-submit-btn {
+  background: linear-gradient(135deg, #b45309 0%, #9a3412 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(154, 52, 18, 0.28);
+}
+
+.enaya-login-submit-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #c2410c 0%, #b45309 100%);
+}
+
+.dark .enaya-login-submit-btn {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 22px rgba(180, 83, 9, 0.35);
+}
+
+/* تنبيه الخطأ */
+.enaya-login-error-box {
+  background-color: rgba(254, 242, 242, 0.95);
+  border: 1px solid rgba(252, 165, 165, 0.8);
+  color: #991b1b;
+}
+
+.dark .enaya-login-error-box {
+  background-color: rgba(69, 10, 10, 0.72);
+  border-color: rgba(248, 113, 113, 0.45);
+  color: #fecaca;
+}
+
+/* تذييل البطاقة والرابط الثانوي لإنشاء الحساب */
+.enaya-login-card-footer {
+  border-top: 1px solid rgba(168, 162, 158, 0.28);
+}
+
+.dark .enaya-login-card-footer {
+  border-top-color: rgba(255, 255, 255, 0.12);
+}
+
+.enaya-login-register-link {
+  color: #9a3412;
+}
+
+.enaya-login-register-link:hover {
+  color: #7c2d12;
+}
+
+.dark .enaya-login-register-link {
+  color: #fbbf24;
+}
+
+.dark .enaya-login-register-link:hover {
+  color: #fde68a;
+}
+
+.enaya-login-footer {
+  color: rgba(255, 251, 235, 0.92);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+
+.dark .enaya-login-footer {
+  color: rgba(231, 229, 228, 0.88);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+@keyframes enaya-card-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.enaya-login-card-enter {
+  animation: enaya-card-enter 600ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enaya-login-card-enter {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+@keyframes enaya-error-nudge {
+  0% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  55% { transform: translateX(4px); }
+  80% { transform: translateX(-2px); }
+  100% { transform: translateX(0); }
+}
+
+.enaya-error-nudge {
+  animation: enaya-error-nudge 340ms ease-out 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .enaya-error-nudge {
+    animation: none !important;
+  }
+}
+
+.enaya-shimmer-text {
+  background: linear-gradient(100deg, var(--brand), var(--accent), var(--brand));
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: enaya-shimmer 6s ease infinite;
+}
+
+/* نظام الملصقات: الحدّ الأسود يصبح حبرًا، واللمسات تتبع الهوية */
+:root {
+  --color-slush-carbon: var(--ink);
+  --color-slush-concrete: var(--line);
+  --color-slush-mist: #eef0e6;
+  --color-slush-sky: var(--brand-tint);
+  --color-slush-mint: #dcf38d;
+  --color-slush-lavender: var(--accent-tint);
+  --color-slush-violet: var(--accent);
+  --color-slush-blue: var(--accent);
+  --color-slush-ember: var(--brand-deep);
+  --color-slush-sun: var(--brand);
+}
+
+/* ── السلّم الطباعي: أدوات دلالية للشاشات الداخلية (المواصفات §2) ──
+   ثلاث مقاسات كحدّ أقصى في الشاشة: عنوان + جسم + ثانوي. الأرقام جدولية
+   دائماً، والأكواد والهواتف لاتينية بـ LTR وتباعد +0.5px. */
+.enaya-t-stat {
+  font-size: var(--font-size-stat);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+.enaya-t-h1 {
+  font-size: var(--font-size-h1);
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.enaya-t-h2 {
+  font-size: var(--font-size-h2);
+  font-weight: 800;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.enaya-t-body {
+  font-size: var(--font-size-body);
+  font-weight: 400;
+  line-height: 1.9;
+  color: var(--ink-2);
+}
+.enaya-t-strong {
+  font-size: var(--font-size-body-strong);
+  font-weight: 700;
+  line-height: 1.7;
+  color: var(--ink);
+}
+.enaya-t-secondary {
+  font-size: var(--font-size-secondary);
+  font-weight: 400;
+  line-height: 1.7;
+  color: var(--muted);
+}
+.enaya-t-label {
+  font-size: var(--font-size-label);
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.enaya-t-button {
+  font-size: var(--font-size-button);
+  font-weight: 800;
+  line-height: 1.4;
+}
+.enaya-t-amount {
+  font-size: var(--font-size-amount);
+  font-weight: 800;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.enaya-num {
+  direction: ltr;
+  unicode-bidi: isolate;
+  letter-spacing: 0.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dark .enaya-t-h1,
+.dark .enaya-t-h2,
+.dark .enaya-t-strong {
+  color: #f2f2f5;
+}
+.dark .enaya-t-body {
+  color: #dfe1d8;
+}

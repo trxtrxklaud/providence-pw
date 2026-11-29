@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- متحكم التثبيت: يُحمَّل بشكل مؤجل غير حاجب؛ فشله اختياري لا يمنع الدخول -->
+    <script src="/pwa-install.js" data-install-controller defer></script>
+    
+    <!-- PWA & Mobile Web Meta -->
+    <meta name="theme-color" content="#c42e75" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="العناية" />
+    <meta name="application-name" content="مركّب العناية الخاصّ" />
+    <meta name="description" content="تطبيق مركّب العناية الخاصّ بسيدي بوزيد — بوابة الأولياء والمعلمين والإدارة لمتابعة الأبناء" />
+    
+    <!-- Icons -->
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16x16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192x192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512x512.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon-180x180.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    
+    <!-- خط Cairo: ملفات داخل الحزمة، بلا طلب شبكة عند التشغيل (لا وميض بديل) -->
+    <link rel="preload" href="/fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/cairo-latin.woff2" as="font" type="font/woff2" crossorigin />
+
+    <!-- Three.js r160 عبر import map من jsDelivr لافتتاحية الهوية ثلاثية الأبعاد -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+      }
+    </script>
+    
+    <title>مركّب العناية الخاصّ | سيدي بوزيد</title>
+  </head>
+  <body class="bg-slate-50 text-slate-900 font-sans antialiased select-none selection:bg-orange-500 selection:text-white">
+    <script>
+      // مصيدة أخطاء تشخيصية — تعرض أي خطأ على الشاشة بدل الصفحة البيضاء
+      (function () {
+        var shown = false;
+        function show(msg) {
+          if (shown) return;
+          shown = true;
+          var d = document.createElement('div');
+          d.dir = 'rtl';
+          d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#fff;padding:24px;font-family:sans-serif;overflow:auto';
+          d.innerHTML =
+            '<h2 style="color:#dc2626;font-size:16px">⚠️ خطأ في تحميل التطبيق</h2>' +
+            '<pre dir="ltr" style="background:#fef2f2;border:1px solid #fecaca;padding:12px;border-radius:8px;font-size:11px;white-space:pre-wrap;word-break:break-all">' +
+            String(msg).replace(/[<>]/g, '') +
+            '</pre>' +
+            '<p style="color:#64748b;font-size:12px">أرسل لقطة شاشة لهذه الرسالة للمطور.</p>' +
+            '<button onclick="location.reload(true)" style="margin-top:12px;padding:12px 20px;background:#7c3aed;color:#fff;border:0;border-radius:12px;font-weight:bold">🔄 إعادة المحاولة</button>';
+          document.body.appendChild(d);
+        }
+        window.addEventListener('error', function (e) {
+          if (e.target && e.target !== window) {
+            if (e.target.tagName === 'SCRIPT') {
+              var src = e.target.src || '';
+              // سكربتات الطرف الثالث (إحصائيات Cloudflare، خطوط، تحقق) ليست
+              // من التطبيق — فشلها لا يمنع العمل، نكتفي بتسجيلها فقط
+              var firstParty = !src || src.indexOf(location.origin) === 0 || src.charAt(0) === '/';
+              if (!firstParty) {
+                if (window.console && console.warn) console.warn('third-party script failed (ignored):', src);
+                return;
+              }
+              // متحكم التثبيت الاختياري وحده: فشله لا يمنع الدخول (البطاقة تعرض تنبيهًا غير حاجب).
+              if (e.target.hasAttribute('data-install-controller') &&
+                  src === new URL('/pwa-install.js', location.href).href) {
+                if (window.console && console.warn) console.warn('Install controller unavailable; installation disabled, login unaffected');
+                return;
+              }
+              show('فشل تحميل ملف: ' + (src || 'غير معروف'));
+            }
+            return;
+          }
+          show((e.message || 'خطأ غير معروف') + '\n' + (e.filename || '') + ':' + (e.lineno || ''));
+        }, true);
+        window.addEventListener('unhandledrejection', function (e) {
+          var reason = e && e.reason;
+          var msg = String((reason && (reason.message || reason)) || '');
+          var lowerMsg = msg.toLowerCase();
+          var code = reason && reason.code;
+          var name = reason && reason.name;
+          if (
+            code === 'ERR_NETWORK' ||
+            code === 'ERR_CANCELED' ||
+            code === 'OFFLINE_ACTION_BLOCKED' ||
+            name === 'AbortError' ||
+            name === 'OfflineActionBlockedError' ||
+            (typeof navigator !== 'undefined' && navigator.onLine === false) ||
+            lowerMsg.indexOf('network error') !== -1 ||
+            lowerMsg.indexOf('failed to fetch') !== -1 ||
+            lowerMsg.indexOf('dynamically imported module') !== -1
+          ) {
+            if (window.console && console.warn) console.warn('Ignored offline/network rejection:', msg);
+            return;
+          }
+          show('Promise: ' + ((reason && reason.stack) || msg));
+        });
+      })();
+    </script>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

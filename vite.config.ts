@@ -1,0 +1,126 @@
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+import { VitePWA } from 'vite-plugin-pwa';
+import { fileURLToPath, URL } from 'node:url';
+
+export default defineConfig({
+  plugins: [
+    react(),
+    tailwindcss(),
+    VitePWA({
+      registerType: 'prompt',
+      disable: false,
+      includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'pwa-install.js'],
+      manifest: {
+        id: '/',
+        name: 'مركّب العناية الخاصّ',
+        short_name: 'العناية',
+        description: 'بوابة مركّب العناية الخاصّ بسيدي بوزيد — متابعة الأبناء للأولياء والمعلمين والإدارة',
+        theme_color: '#c42e75',
+        background_color: '#ffffff',
+        display: 'standalone',
+        display_override: ['standalone', 'fullscreen', 'minimal-ui'],
+        launch_handler: { client_mode: 'navigate-existing' },
+        categories: ['education'],
+        orientation: 'portrait',
+        dir: 'rtl',
+        lang: 'ar',
+        start_url: '/',
+        icons: [
+          {
+            src: '/icons/icon-192x192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: '/icons/icon-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: '/icons/icon-maskable-192x192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+          {
+            src: '/icons/icon-maskable-512x512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+          {
+            src: '/icons/apple-touch-icon-180x180.png',
+            sizes: '180x180',
+            type: 'image/png',
+            purpose: 'any',
+          },
+        ],
+      },
+      workbox: {
+        cleanupOutdatedCaches: true,
+        navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/api\//],
+        globPatterns: [
+          'assets/*.{js,css}',
+          'index.html',
+          'registerSW.js',
+          'fonts/*.woff2',
+          'brand/school-logo-v2.png',
+          'icons/favicon-16x16.png',
+          'icons/favicon-32x32.png',
+          'images/hero-school.svg',
+          'images/children-uniforms.svg',
+        ],
+        globIgnores: [
+          '**/node_modules/**/*',
+          'assets/exportPdf-*.js',
+          'assets/exportXlsx-*.js',
+          'assets/index.es-*.js',
+          'assets/purify.es-*.js',
+          'assets/html2canvas-*.js',
+          'assets/pwaDb-*.js',
+        ],
+      },
+    }),
+  ],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('react-router') || id.includes('/react/') || id.includes('\\react\\') || id.includes('react-dom')) {
+              return 'vendor-react';
+            }
+            if (id.includes('lucide-react')) {
+              return 'vendor-icons';
+            }
+            if (id.includes('axios') || id.includes('zustand')) {
+              return 'vendor-core';
+            }
+          }
+          return undefined;
+        },
+      },
+    },
+  },
+  resolve: {
+    alias: {
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
+    },
+  },
+  server: {
+    port: 5173,
+    host: true,
+    proxy: {
+      '/api': {
+        target: 'https://laprovidencemfondationmnrh.cloud/api',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api/, ''),
+      },
+    },
+  },
+});

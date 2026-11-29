@@ -1,0 +1,115 @@
+/* ── Slush sticker system — pastel paper, black hand-cut outlines, pill shapes ──
+   مطبَّق فوق Cairo (عربي RTL): العرض بـ Cairo Black 900 بأسطر مضغوطة.
+   (يعتمد على import واحد لـ tailwindcss في styles/index.css) */
+
+@theme {
+  --color-slush-carbon: #000000;
+  --color-slush-paper: #ffffff;
+  --color-slush-sky: #dceeff;
+  --color-slush-concrete: #cccccc;
+  --color-slush-mist: #e9e9e9;
+  --color-slush-blue: #4da2ff;
+  --color-slush-mint: #55db9c;
+  --color-slush-lavender: #e9ccff;
+  --color-slush-ember: #fb4903;
+  --color-slush-sun: #ffd731;
+  --color-slush-violet: #5c4ade;
+
+  --font-slush-display: 'Cairo', system-ui, sans-serif;
+}
+
+/* عنوان ملصق ضخم مضغوط (للأرقام الكبيرة والكلمات القصيرة فقط) */
+.slush-display {
+  font-family: var(--font-slush-display);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: 0;
+  color: var(--color-slush-carbon);
+}
+
+/* بطاقة ملصق: بيضاء، حد أسود، زوايا ناعمة، بلا ظل */
+.slush-card {
+  background: var(--color-slush-paper);
+  border: 1px solid var(--color-slush-carbon);
+  border-radius: 20px;
+}
+
+/* زر أساسي: تعبئة سوداء (أعلى أولوية فقط) */
+.slush-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: var(--color-slush-carbon);
+  color: var(--color-slush-paper);
+  border: 1px solid var(--color-slush-carbon);
+  border-radius: 1600px;
+  font-weight: 800;
+  padding: 0.7rem 1.1rem;
+  font-size: 0.85rem;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+.slush-btn:hover { opacity: 0.88; }
+.slush-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* زر ثانوي: أبيض بحد أسود */
+.slush-btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: var(--color-slush-paper);
+  color: var(--color-slush-carbon);
+  border: 1px solid var(--color-slush-carbon);
+  border-radius: 1600px;
+  font-weight: 800;
+  padding: 0.7rem 1.1rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.slush-btn-outline:hover { background: var(--color-slush-mist); }
+
+/* شارة حبّية بحد أسود */
+.slush-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border: 1px solid var(--color-slush-carbon);
+  border-radius: 1600px;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+/* ملصق زخرفي عائم (نقطة/دائرة ملونة بحد أسود) */
+.slush-dot {
+  border: 1px solid var(--color-slush-carbon);
+  border-radius: 1600px;
+}
+
+/* شريط متحرك أسود (إعلان علوي) */
+.slush-marquee {
+  background: var(--color-slush-carbon);
+  color: var(--color-slush-paper);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.slush-marquee__track {
+  display: inline-flex;
+  gap: 2.5rem;
+  padding: 0.45rem 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  animation: slush-marquee 22s linear infinite;
+}
+@keyframes slush-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .slush-marquee__track { animation: none; }
+}

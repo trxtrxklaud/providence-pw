@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 350" width="100%" height="100%">
+  <rect width="600" height="350" rx="20" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2"/>
+  <circle cx="300" cy="130" r="50" fill="#E2E8F0"/>
+  <path d="M220,260 C220,195 255,190 300,190 C345,190 380,195 380,260 Z" fill="#7C3AED" fill-opacity="0.2"/>
+  <text x="300" y="300" fill="#64748B" font-size="16" font-family="system-ui, sans-serif" font-weight="600" text-anchor="middle">الزي المدرسي المعتمد - مجمع لا بروفيدانس</text>
+</svg>

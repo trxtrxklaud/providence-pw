@@ -1,0 +1,203 @@
+/**
+ * ═══════════════════════════════════════════════════════════════════
+ *  École La Providence — مركّب العناية الخاصّ
+ *  Visual Identity & Brand Styles (Mesh Gradients, Glass & Motifs)
+ * ═══════════════════════════════════════════════════════════════════
+ */
+
+/* ── 1. خلفيات التدرج الشبكي (Dynamic Mesh Gradients) ── */
+.mesh-gradient-parent {
+  background:
+    radial-gradient(at 10% 15%, rgba(224, 86, 154, 0.35) 0px, transparent 55%),
+    radial-gradient(at 90% 85%, rgba(196, 46, 117, 0.3) 0px, transparent 55%),
+    radial-gradient(at 50% 40%, rgba(244, 114, 182, 0.18) 0px, transparent 60%),
+    linear-gradient(180deg, #fff7fb 0%, #fdf2f8 50%, #fce7f3 100%);
+}
+
+.mesh-gradient-teacher-male {
+  background:
+    radial-gradient(at 10% 15%, rgba(63, 163, 220, 0.35) 0px, transparent 55%),
+    radial-gradient(at 90% 85%, rgba(31, 127, 181, 0.3) 0px, transparent 55%),
+    radial-gradient(at 50% 40%, rgba(56, 189, 248, 0.18) 0px, transparent 60%),
+    linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 50%, #bae6fd 100%);
+}
+
+.mesh-gradient-teacher-female {
+  background:
+    radial-gradient(at 10% 15%, rgba(106, 168, 42, 0.35) 0px, transparent 55%),
+    radial-gradient(at 90% 85%, rgba(79, 138, 20, 0.3) 0px, transparent 55%),
+    radial-gradient(at 50% 40%, rgba(132, 204, 22, 0.18) 0px, transparent 60%),
+    linear-gradient(180deg, #f7fee7 0%, #ecfccb 50%, #d9f99d 100%);
+}
+
+.mesh-gradient-admin {
+  background:
+    radial-gradient(at 10% 15%, rgba(74, 81, 96, 0.4) 0px, transparent 55%),
+    radial-gradient(at 90% 85%, rgba(37, 42, 51, 0.35) 0px, transparent 55%),
+    radial-gradient(at 50% 40%, rgba(100, 116, 139, 0.18) 0px, transparent 60%),
+    linear-gradient(180deg, #f8fafc 0%, #f1f5f9 50%, #e2e8f0 100%);
+}
+
+/* خلفية متجاوبة ديناميكياً بحسب الدور المختار */
+.role-dynamic-mesh {
+  background: var(--role-mesh), var(--bg-canvas);
+  background-attachment: fixed;
+}
+
+/* ── 2. أسلوب الزجاج المضبب (Glassmorphism Cards & Panels) ── */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 8px 32px 0 rgba(15, 23, 42, 0.08);
+}
+
+[data-theme='dark'] .glass-panel,
+.dark .glass-panel {
+  background: rgba(19, 27, 46, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.45);
+}
+
+.glass-card-subtle {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+[data-theme='dark'] .glass-card-subtle,
+.dark .glass-card-subtle {
+  background: rgba(26, 36, 61, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* ── 3. حقول الإدخال القياسية (Inputs & Controls) ── */
+.input-standard {
+  height: var(--input-height-default, 54px);
+  font-size: var(--font-size-base, 16px);
+  border-radius: var(--radius-md, 14px);
+  background: rgba(255, 255, 255, 0.9);
+  border: 1.5px solid var(--border-subtle);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.input-standard:focus {
+  background: #ffffff;
+  border-color: var(--role-primary);
+  box-shadow: 0 0 0 4px var(--role-glow);
+  outline: none;
+}
+
+[data-theme='dark'] .input-standard,
+.dark .input-standard {
+  background: rgba(19, 27, 46, 0.85);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
+}
+
+[data-theme='dark'] .input-standard:focus,
+.dark .input-standard:focus {
+  background: #131b2e;
+  border-color: var(--role-primary);
+}
+
+/* ── 4. أزرار الدور التفاعلية (Role Actions) ── */
+.btn-role-primary {
+  height: var(--button-height-default, 54px);
+  font-size: var(--font-size-base, 16px);
+  font-weight: var(--font-weight-semibold, 600);
+  background: var(--role-gradient);
+  color: #ffffff;
+  border-radius: var(--radius-md, 14px);
+  box-shadow: 0 4px 14px var(--role-glow);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.btn-role-primary:hover {
+  opacity: 0.94;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px var(--role-glow);
+}
+
+.btn-role-primary:active {
+  transform: translateY(0);
+}
+
+/* ── 5. Safe Area Insets Utilities (iOS & Android notched screens) ── */
+.pt-safe {
+  padding-top: max(env(safe-area-inset-top, 0px), 16px);
+}
+
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 16px);
+}
+
+.pl-safe {
+  padding-left: max(env(safe-area-inset-left, 0px), 16px);
+}
+
+.pr-safe {
+  padding-right: max(env(safe-area-inset-right, 0px), 16px);
+}
+
+/* ── 6. توافق الهوية السينمائية القديمة (Enaya Cinematic Legacy Preservation) ── */
+@keyframes enaya-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes enaya-float-soft {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-6px) rotate(1.5deg); }
+}
+
+@keyframes enaya-shimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.enaya-animate-float { animation: enaya-float 5s ease-in-out infinite; }
+.enaya-animate-float-soft { animation: enaya-float-soft 6s ease-in-out infinite; }
+
+.enaya-shimmer-text {
+  background: linear-gradient(100deg, #fde68a, #fb923c, #f472b6, #fde68a);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: enaya-shimmer 6s ease infinite;
+}
+
+.enaya-glass {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(14px);
+}
+
+.enaya-logo-3d {
+  transform-style: preserve-3d;
+  box-shadow:
+    0 24px 48px -12px rgba(27, 16, 71, 0.45),
+    0 0 0 5px rgba(255, 255, 255, 0.85),
+    0 0 35px 5px rgba(251, 191, 36, 0.35);
+}
+
+/* ── 7. خلفية مدرسية هادئة (School Doodles: Pens, Books, Graduation Cap & Star) ── */
+.school-doodle-bg {
+  background-color: #f8fafc;
+  background-image: url("data:image/svg+xml,%3Csvg width='120' height='120' viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23475569' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.045'%3E%3Cpath d='M15 35c4-2 9-2 15 1 6-3 11-3 15-1v20c-4-2-9-2-15 1-6-3-11-3-15-1z'/%3E%3Cpath d='M30 36v20'/%3E%3Cpath d='M85 20l15 15-20 20-15-15z'/%3E%3Cpath d='M65 40l-5 15 15-5z'/%3E%3Cpath d='M30 85l20-8 20 8-20 8z'/%3E%3Cpath d='M38 90v10c0 4 5 8 12 8s12-4 12-8v-10'/%3E%3Cpath d='M70 85v14'/%3E%3Cpath d='M95 85l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.dark .school-doodle-bg,
+[data-theme='dark'] .school-doodle-bg {
+  background-color: #0f172a;
+  background-image: url("data:image/svg+xml,%3Csvg width='120' height='120' viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%2394a3b8' stroke-width='1.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.055'%3E%3Cpath d='M15 35c4-2 9-2 15 1 6-3 11-3 15-1v20c-4-2-9-2-15 1-6-3-11-3-15-1z'/%3E%3Cpath d='M30 36v20'/%3E%3Cpath d='M85 20l15 15-20 20-15-15z'/%3E%3Cpath d='M65 40l-5 15 15-5z'/%3E%3Cpath d='M30 85l20-8 20 8-20 8z'/%3E%3Cpath d='M38 90v10c0 4 5 8 12 8s12-4 12-8v-10'/%3E%3Cpath d='M70 85v14'/%3E%3Cpath d='M95 85l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
