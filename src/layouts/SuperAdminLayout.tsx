@@ -52,7 +52,7 @@ export default function SuperAdminLayout() {
 
           <div className="p-4 bg-emerald-50/50 border border-emerald-100 rounded-xl">
             <p className="text-sm font-bold text-emerald-900">حالة النظام: تشغيل ممتاز</p>
-            <p className="text-xs text-emerald-700 mt-0.5">اتصال مباشر مع خادم مركّب العناية الخاصّ</p>
+            <p className="text-xs text-emerald-700 mt-0.5">اتصال مباشر مع خادم مركب العناية للتعليم الخاص</p>
           </div>
         </div>
 

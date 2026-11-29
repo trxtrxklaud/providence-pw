@@ -51,7 +51,7 @@ export async function exportGradesToPdf({
 
   const titleWrap = document.createElement('div');
   const schoolEl = document.createElement('div');
-  schoolEl.textContent = 'مركّب العناية الخاصّ — سيدي بوزيد';
+  schoolEl.textContent = 'مركب العناية للتعليم الخاص — سيدي بوزيد';
   schoolEl.style.fontSize = '13px';
   schoolEl.style.fontWeight = '700';
   schoolEl.style.color = '#7e22ce';

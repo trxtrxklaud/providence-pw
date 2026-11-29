@@ -10,13 +10,14 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'prompt',
+      injectRegister: false,
       disable: false,
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'pwa-install.js'],
       manifest: {
         id: '/',
-        name: 'مركّب العناية الخاصّ',
+        name: 'مركب العناية للتعليم الخاص',
         short_name: 'العناية',
-        description: 'بوابة مركّب العناية الخاصّ بسيدي بوزيد — متابعة الأبناء للأولياء والمعلمين والإدارة',
+        description: 'بوابة مركب العناية للتعليم الخاص بسيدي بوزيد — متابعة الأبناء للأولياء والمعلمين والإدارة',
         theme_color: '#c42e75',
         background_color: '#ffffff',
         display: 'standalone',
@@ -61,13 +62,13 @@ export default defineConfig({
         ],
       },
       workbox: {
+        clientsClaim: true,
         cleanupOutdatedCaches: true,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         globPatterns: [
           'assets/*.{js,css}',
           'index.html',
-          'registerSW.js',
           'fonts/*.woff2',
           'brand/school-logo-v2.png',
           'icons/favicon-16x16.png',

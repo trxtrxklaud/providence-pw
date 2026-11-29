@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <!-- متحكم التثبيت: يُحمَّل بشكل مؤجل غير حاجب؛ فشله اختياري لا يمنع الدخول -->
-    <script src="/pwa-install.js" data-install-controller defer></script>
+    <script src="/pwa-install.js?v=2" data-install-controller defer></script>
     
     <!-- PWA & Mobile Web Meta -->
     <meta name="theme-color" content="#c42e75" />
@@ -12,8 +12,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="العناية" />
-    <meta name="application-name" content="مركّب العناية الخاصّ" />
-    <meta name="description" content="تطبيق مركّب العناية الخاصّ بسيدي بوزيد — بوابة الأولياء والمعلمين والإدارة لمتابعة الأبناء" />
+    <meta name="application-name" content="مركب العناية للتعليم الخاص" />
+    <meta name="description" content="تطبيق مركب العناية للتعليم الخاص بسيدي بوزيد — بوابة الأولياء والمعلمين والإدارة لمتابعة الأبناء" />
     
     <!-- Icons -->
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
@@ -38,7 +38,7 @@
       }
     </script>
     
-    <title>مركّب العناية الخاصّ | سيدي بوزيد</title>
+    <title>مركب العناية للتعليم الخاص | سيدي بوزيد</title>
   </head>
   <body class="bg-slate-50 text-slate-900 font-sans antialiased select-none selection:bg-orange-500 selection:text-white">
     <script>
@@ -73,7 +73,7 @@
               }
               // متحكم التثبيت الاختياري وحده: فشله لا يمنع الدخول (البطاقة تعرض تنبيهًا غير حاجب).
               if (e.target.hasAttribute('data-install-controller') &&
-                  src === new URL('/pwa-install.js', location.href).href) {
+                  new URL(src, location.href).pathname === '/pwa-install.js') {
                 if (window.console && console.warn) console.warn('Install controller unavailable; installation disabled, login unaffected');
                 return;
               }

@@ -1,5 +1,5 @@
 export const BRAND = {
-  name: 'مركّب العناية الخاصّ',
+  name: 'مركب العناية للتعليم الخاص',
   shortName: 'العناية',
   frenchName: 'Complexe Privé El Enaya',
   city: 'سيدي بوزيد',

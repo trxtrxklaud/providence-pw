@@ -25,7 +25,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onOpenRoleSelector }) => {
           <div className="w-10 h-10 rounded-xl overflow-hidden border border-black flex-shrink-0">
             <img
               src="/brand/school-logo.png"
-              alt="شعار مركّب العناية الخاصّ"
+              alt="شعار مركب العناية للتعليم الخاص"
               className="w-full h-full object-cover"
             />
           </div>
@@ -39,7 +39,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ onOpenRoleSelector }) => {
               </Badge>
             </div>
             <p className="text-[11px] text-slate-400 font-medium hidden sm:block">
-              مركّب العناية الخاصّ - سيدي بوزيد
+              مركب العناية للتعليم الخاص - سيدي بوزيد
             </p>
           </div>
         </div>

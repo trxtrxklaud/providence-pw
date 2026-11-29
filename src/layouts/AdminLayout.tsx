@@ -209,7 +209,7 @@ export default function AdminLayout() {
             <BackButton />
             <img
               src={BRAND.logo || '/brand/school-logo.png'}
-              alt="شعار مركّب العناية الخاصّ"
+              alt="شعار مركب العناية للتعليم الخاص"
               className="enaya-logo shrink-0"
               onError={(e) => {
                 (e.target as HTMLElement).style.display = 'none';
@@ -218,7 +218,7 @@ export default function AdminLayout() {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5 min-w-0">
                 <span className="font-extrabold text-xs sm:text-sm text-white truncate">
-                  مركّب العناية الخاصّ
+                  مركب العناية للتعليم الخاص
                 </span>
                 <span className="enaya-role-badge !px-2 !py-0.5 !text-[10px] inline-flex items-center gap-1 shrink-0">
                   <ShieldCheck className="w-3 h-3 text-slate-900 shrink-0" />

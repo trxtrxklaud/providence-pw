@@ -106,7 +106,7 @@ export const DesktopSidebar: React.FC = () => {
 
       {/* Footer Info */}
       <div className="pt-4 border-t border-slate-100 text-center">
-        <p className="text-[11px] font-bold text-slate-700">مركّب العناية الخاصّ</p>
+        <p className="text-[11px] font-bold text-slate-700">مركب العناية للتعليم الخاص</p>
         <p className="text-[10px] text-slate-400">سيدي بوزيد - تونس</p>
       </div>
     </aside>

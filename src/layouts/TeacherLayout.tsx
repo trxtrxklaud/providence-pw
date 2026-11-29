@@ -73,7 +73,7 @@ export default function TeacherLayout() {
             <BackButton />
             <img
               src={BRAND.logo || '/brand/school-logo.png'}
-              alt="شعار مركّب العناية الخاصّ"
+              alt="شعار مركب العناية للتعليم الخاص"
               className="enaya-logo shrink-0"
               onError={(e) => {
                 (e.target as HTMLElement).style.display = 'none';
@@ -82,7 +82,7 @@ export default function TeacherLayout() {
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
                 <span className="font-extrabold text-sm text-white truncate">
-                  مركّب العناية الخاصّ
+                  مركب العناية للتعليم الخاص
                 </span>
                 <span className="enaya-role-badge inline-flex items-center gap-1 shrink-0">
                   <GraduationCap className="w-3 h-3 text-amber-400" />

@@ -5,6 +5,7 @@ import { initTheme, applyRoleTheme } from './lib/theme';
 import { isBrowserOnline } from './lib/networkState';
 import { initOfflineSyncEngine, processSyncQueue } from './lib/offlineSyncQueue';
 import { LogoutWarningModal } from './components/ui/LogoutWarningModal';
+import { PwaUpdateManager } from './components/pwa/PwaUpdateManager';
 
 // Eager critical entry screen & role shells
 import Login from './screens/Login';
@@ -143,6 +144,7 @@ function App() {
 
   return (
     <BrowserRouter>
+      <PwaUpdateManager />
       <LogoutWarningModal />
       <Suspense fallback={<RouteFallback />}>
         {showFirstOpenIntro && <Splash onComplete={completeFirstOpenIntro} />}
