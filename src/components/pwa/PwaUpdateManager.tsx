@@ -26,11 +26,12 @@ function canSilentAutoApply(): boolean {
 /**
  * مدير تحديث Service Worker المعزول:
  * - يسجّل /sw.js مع updateViaCache: 'none' لمنع أي كاش متصفح لملف الـ SW.
- * - يفحص التحديثات عند الفتح، وعند العودة للتطبيق (visibilitychange)، وعند عودة الاتصال، وكل 30 دقيقة.
- * - يطبّق التحديث صامتاً فور الفتح (< 4 ثوانٍ) أو في صفحات الدخول، ويعرض شريطاً غير حاجب أثناء الجلسة.
+ * - مع تفعيل skipWaiting + clientsClaim في الـ SW، يصل التحديث حتى للمستخدمين المثبتين لنسخة 16 نوفمبر القديمة دون إعادة تثبيت.
+ * - عند تبدّل الـ controller لنسخة جديدة: يعيد التحميل صامتاً فور الفتح (< 4 ثوانٍ) أو في صفحات الدخول، ويعرض شريط «تحديث الآن» غير الحاجب أثناء الجلسة دون فقدان مدخلات المستخدم.
  * - لا يلمس IndexedDB ولا localStorage ولا أي منطق أعمال.
  */
 export const PwaUpdateManager: React.FC = () => {
+  const [updateReady, setUpdateReady] = useState(false);
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const [applying, setApplying] = useState(false);
@@ -43,29 +44,43 @@ export const PwaUpdateManager: React.FC = () => {
 
     let isMounted = true;
     let registrationRef: ServiceWorkerRegistration | null = null;
+    const hadInitialController = Boolean(navigator.serviceWorker.controller);
 
-    const triggerSkipWaiting = (worker: ServiceWorker) => {
-      try {
-        worker.postMessage({ type: 'SKIP_WAITING' });
-      } catch {
-        // ignore postMessage errors on detached workers
-      }
-    };
-
-    const handleWaitingWorker = (worker: ServiceWorker | null) => {
-      if (!worker || !isMounted) return;
-      if (canSilentAutoApply()) {
-        triggerSkipWaiting(worker);
-        return;
-      }
-      setDismissed(false);
-      setWaitingWorker(worker);
-    };
-
-    const onControllerChange = () => {
+    const reloadOnce = () => {
       if (reloadingRef.current) return;
       reloadingRef.current = true;
       window.location.reload();
+    };
+
+    const handleNewVersionReady = (worker: ServiceWorker | null) => {
+      if (!isMounted) return;
+      if (canSilentAutoApply()) {
+        if (worker) {
+          try {
+            worker.postMessage({ type: 'SKIP_WAITING' });
+          } catch {
+            // ignore
+          }
+        }
+        reloadOnce();
+        return;
+      }
+      setWaitingWorker(worker);
+      setDismissed(false);
+      setUpdateReady(true);
+    };
+
+    const onControllerChange = () => {
+      // التثبيت الأول على متصفح جديد لا يُعدّ تحديثاً ولا يعيد التحميل
+      if (!hadInitialController) return;
+      if (canSilentAutoApply()) {
+        reloadOnce();
+        return;
+      }
+      if (isMounted) {
+        setDismissed(false);
+        setUpdateReady(true);
+      }
     };
 
     navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
@@ -90,7 +105,7 @@ export const PwaUpdateManager: React.FC = () => {
         registrationRef = registration;
 
         if (registration.waiting && navigator.serviceWorker.controller) {
-          handleWaitingWorker(registration.waiting);
+          handleNewVersionReady(registration.waiting);
         }
 
         registration.addEventListener('updatefound', () => {
@@ -98,7 +113,7 @@ export const PwaUpdateManager: React.FC = () => {
           if (!installing) return;
           installing.addEventListener('statechange', () => {
             if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-              handleWaitingWorker(registration.waiting || installing);
+              handleNewVersionReady(registration.waiting || installing);
             }
           });
         });
@@ -120,15 +135,21 @@ export const PwaUpdateManager: React.FC = () => {
     };
   }, []);
 
-  if (!waitingWorker || dismissed) {
+  if (!updateReady || dismissed) {
     return null;
   }
 
   const handleApplyUpdate = () => {
     setApplying(true);
-    try {
-      waitingWorker.postMessage({ type: 'SKIP_WAITING' });
-    } catch {
+    if (waitingWorker) {
+      try {
+        waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+      } catch {
+        // ignore
+      }
+    }
+    if (!reloadingRef.current) {
+      reloadingRef.current = true;
       window.location.reload();
     }
   };
