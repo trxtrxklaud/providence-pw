@@ -58,6 +58,7 @@ const ADMIN_PILLS: Array<{
   { to: '/admin/studio', label: 'الاستوديو', primaryOnly: true },
   { to: '/admin/manage', label: 'إدارة', permission: 'manage_announcements' },
   { to: '/admin/users', label: 'المستخدمون', primaryOnly: true },
+  { to: '/admin/school-files', label: 'قصص وتمارين PDF' },
   { to: '/admin/resources', label: 'الموارد والتمارين', permission: 'manage_content' },
 ];
 

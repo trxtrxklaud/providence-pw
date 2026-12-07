@@ -14,6 +14,7 @@ import {
   Bell,
   Sparkles,
   Users,
+  FileText,
 } from 'lucide-react';
 
 export default function ParentDashboardPage() {
@@ -315,6 +316,7 @@ export default function ParentDashboardPage() {
             { label: 'الواجبات', icon: BookOpen, to: '/parent/homework', color: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400' },
             { label: 'النتائج', icon: Award, to: '/parent/results', color: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400' },
             { label: 'التسديد', icon: CreditCard, to: '/parent/payments', color: 'bg-teal-50 text-teal-600 dark:bg-teal-950/60 dark:text-teal-400' },
+            { label: 'قصص وتمارين', icon: FileText, to: '/parent/school-files', color: 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400' },
             { label: 'الرسائل', icon: MessageSquare, to: '/parent/messages', color: 'bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400' },
           ].map((item) => {
             const Icon = item.icon;

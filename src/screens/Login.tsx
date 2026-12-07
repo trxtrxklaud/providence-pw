@@ -73,8 +73,12 @@ const ROLES: RoleOption[] = [
 
 export default function Login() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const nextParam = searchParams.get('next') || '';
+  const teacherNextTarget = nextParam.startsWith('/teacher/school-files') ? nextParam : '';
   const urlRole = searchParams.get('role') as RoleType;
-  const initialRole = ROLES.some((r) => r.key === urlRole) ? urlRole : 'parent';
+  const initialRole = ROLES.some((r) => r.key === urlRole)
+    ? urlRole
+    : (teacherNextTarget ? 'teacher' : 'parent');
 
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -214,7 +218,7 @@ export default function Login() {
           }
 
           localStorage.removeItem('providence_must_change_password');
-          navigate('/teacher/dashboard');
+          navigate(teacherNextTarget || '/teacher/dashboard');
           return;
         } else {
           triggerError('بيانات الدخول غير صحيحة، يرجى المحاولة ثانية.');
@@ -608,7 +612,7 @@ export default function Login() {
         onSuccess={() => {
           localStorage.removeItem('providence_must_change_password');
           setForcePasswordChange({ open: false, phone: '', currentPassword: '' });
-          navigate('/teacher/dashboard');
+          navigate(teacherNextTarget || '/teacher/dashboard');
         }}
       />
     </div>

@@ -18,6 +18,7 @@ import {
   Moon,
   Sun,
   GraduationCap,
+  FileText,
 } from 'lucide-react';
 
 export default function TeacherLayout() {
@@ -104,6 +105,14 @@ export default function TeacherLayout() {
             >
               {dark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-300" />}
             </button>
+
+            <NavLink
+              to="/teacher/school-files"
+              className="enaya-icon-btn relative"
+              title="قصص وتمارين PDF"
+            >
+              <FileText className="w-4 h-4 text-amber-300" />
+            </NavLink>
 
             <NavLink
               to="/teacher/messages"

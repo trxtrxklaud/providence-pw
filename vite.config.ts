@@ -28,6 +28,21 @@ export default defineConfig({
         dir: 'rtl',
         lang: 'ar',
         start_url: '/',
+        share_target: {
+          action: '/share-target',
+          method: 'POST',
+          enctype: 'multipart/form-data',
+          params: {
+            title: 'title',
+            text: 'text',
+            files: [
+              {
+                name: 'pdf',
+                accept: ['application/pdf', '.pdf'],
+              },
+            ],
+          },
+        },
         icons: [
           {
             src: '/icons/icon-192x192.png',
@@ -65,6 +80,7 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
+        importScripts: ['/share-target-sw.js'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         globPatterns: [

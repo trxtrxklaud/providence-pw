@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from './store/useAuthStore';
 import { initTheme, applyRoleTheme } from './lib/theme';
 import { isBrowserOnline } from './lib/networkState';
@@ -39,6 +39,7 @@ const ParentInboxPage = lazy(() => import('./pages/parent/ParentInboxPage'));
 const ParentAnnouncementsPage = lazy(() => import('./pages/parent/ParentAnnouncementsPage'));
 const ParentTimetablePage = lazy(() => import('./pages/parent/TimetablePage'));
 const ParentMockExamsPage = lazy(() => import('./pages/parent/ParentMockExamsPage'));
+const ParentSchoolFilesPage = lazy(() => import('./pages/parent/ParentSchoolFilesPage'));
 
 // Teacher Pages
 const TeacherDashboardPage = lazy(() => import('./pages/teacher/TeacherDashboardPage'));
@@ -46,6 +47,7 @@ const TeacherTimetablePage = lazy(() => import('./pages/teacher/TeacherTimetable
 const TeacherMessagesPage = lazy(() => import('./pages/teacher/TeacherMessagesPage'));
 const TeacherStudentsPage = lazy(() => import('./pages/teacher/TeacherStudentsPage'));
 const TeacherMockExamsPage = lazy(() => import('./pages/teacher/TeacherMockExamsPage'));
+const TeacherSchoolFilesPage = lazy(() => import('./pages/teacher/TeacherSchoolFilesPage'));
 
 // Admin Pages
 const AdminDashboardPage = lazy(() => import('./pages/admin/DashboardPage'));
@@ -65,6 +67,7 @@ const AdminTeamPage = lazy(() => import('./pages/admin/AdminTeamPage'));
 const AdminActivityLogPage = lazy(() => import('./pages/admin/AdminActivityLogPage'));
 const AdminMockExamsPage = lazy(() => import('./pages/admin/AdminMockExamsPage'));
 const AdminResultsPage = lazy(() => import('./pages/admin/AdminResultsPage'));
+const AdminSchoolFilesPage = lazy(() => import('./pages/admin/AdminSchoolFilesPage'));
 
 export function RouteFallback() {
   return (
@@ -82,8 +85,13 @@ function ProtectedRoute({ children, allowedRoles }: {
   allowedRoles: string[]
 }) {
   const { user, activeRole, isAuthenticated } = useAuthStore();
+  const location = useLocation();
 
   if (!isAuthenticated || !user) {
+    if (location.pathname === '/teacher/school-files') {
+      const nextTarget = encodeURIComponent(location.pathname + location.search);
+      return <Navigate to={`/login?next=${nextTarget}`} replace />;
+    }
     return <Navigate to="/login" replace />;
   }
 
@@ -154,6 +162,7 @@ function App() {
         <Route path="/login-phone" element={<Login />} />
         <Route path="/login-gmail" element={<GmailLogin />} />
         <Route path="/register" element={<ParentRegister />} />
+        <Route path="/share-target" element={<Navigate to="/teacher/school-files?shared=1" replace />} />
 
         {/* Parent Routes */}
         <Route
@@ -176,6 +185,7 @@ function App() {
           <Route path="mock-exams" element={<ParentMockExamsPage />} />
           <Route path="payments" element={<PaymentsPage />} />
           <Route path="exercises" element={<ExercisesPage />} />
+          <Route path="school-files" element={<ParentSchoolFilesPage />} />
           <Route path="resources" element={<ResourcesPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="timetable" element={<ParentTimetablePage />} />
@@ -202,6 +212,7 @@ function App() {
           <Route path="attendance" element={<TeacherDashboardPage />} />
           <Route path="grades" element={<TeacherDashboardPage />} />
           <Route path="homework" element={<TeacherDashboardPage />} />
+          <Route path="school-files" element={<TeacherSchoolFilesPage />} />
           <Route path="resources" element={<ResourcesPage />} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>
@@ -233,6 +244,7 @@ function App() {
           <Route path="profile" element={<ProfilePage />} />
           <Route path="manage" element={<AdminDashboard />} />
           <Route path="users" element={<AdminUsersPage />} />
+          <Route path="school-files" element={<AdminSchoolFilesPage />} />
           <Route path="resources" element={<AdminResourcesPage />} />
           <Route path="*" element={<AdminDashboardPage />} />
         </Route>
