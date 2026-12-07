@@ -10,7 +10,6 @@ import {
   Plus,
   RefreshCw,
   Send,
-  Sparkles,
   Upload,
   X,
 } from 'lucide-react';
@@ -54,8 +53,8 @@ const STATUS_META: Record<
   ResultImportBatchItem['status'],
   { label: string; badge: string }
 > = {
-  pending: { label: 'في انتظار التحليل', badge: 'bg-slate-100 text-slate-700 border-slate-200' },
-  processing: { label: 'جاري التحليل بالذكاء الاصطناعي...', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+  pending: { label: 'في انتظار المعالجة', badge: 'bg-slate-100 text-slate-700 border-slate-200' },
+  processing: { label: 'جاري معالجة النتائج...', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
   parsed: { label: 'جاهز للتصدير للقسم', badge: 'bg-amber-50 text-amber-800 border-amber-200' },
   published: { label: 'تم التصدير للقسم', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
   failed: { label: 'فشل التحليل', badge: 'bg-rose-50 text-rose-700 border-rose-200' },
@@ -269,7 +268,7 @@ export default function AdminReportCardsPage() {
           <div>
             <h1 className="text-lg font-black text-slate-900 dark:text-white">نتائج التلاميذ</h1>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              إدخال نتائج الأقسام (صورة / PDF / رابط) وتحليلها بالذكاء الاصطناعي وتصديرها لأولياء الأمور
+              إدخال نتائج الأقسام (صورة / PDF / رابط) وفصلها وإرسال معدل كل تلميذ إلى وليّه فقط
             </p>
           </div>
         </div>
@@ -513,8 +512,8 @@ export default function AdminReportCardsPage() {
           <div className="bg-white dark:bg-slate-800 rounded-3xl w-full max-w-lg border border-slate-100 dark:border-slate-700 shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-700">
               <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#c42e75]" />
-                <span>إضافة نتائج جديدة للتحليل بالذكاء الاصطناعي</span>
+                <GraduationCap className="w-4 h-4 text-[#c42e75]" />
+                <span>إضافة نتائج جديدة</span>
               </h3>
               <button
                 type="button"
@@ -671,7 +670,7 @@ export default function AdminReportCardsPage() {
                   disabled={submitting}
                   className="px-5 py-2 rounded-xl bg-[#c42e75] hover:bg-[#a92564] disabled:opacity-50 text-white text-xs font-black cursor-pointer"
                 >
-                  {submitting ? 'جارٍ الإرسال للتحليل...' : 'رفع وتحليل في الخلفية'}
+                  {submitting ? 'جارٍ رفع النتائج...' : 'رفع ومعالجة النتائج'}
                 </button>
               </div>
             </form>
