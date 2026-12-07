@@ -41,6 +41,7 @@ const ParentAnnouncementsPage = lazy(() => import('./pages/parent/ParentAnnounce
 const ParentTimetablePage = lazy(() => import('./pages/parent/TimetablePage'));
 const ParentMockExamsPage = lazy(() => import('./pages/parent/ParentMockExamsPage'));
 const ParentSchoolFilesPage = lazy(() => import('./pages/parent/ParentSchoolFilesPage'));
+const ParentReportCardsPage = lazy(() => import('./pages/parent/ParentReportCardsPage'));
 
 // Teacher Pages
 const TeacherDashboardPage = lazy(() => import('./pages/teacher/TeacherDashboardPage'));
@@ -69,6 +70,7 @@ const AdminActivityLogPage = lazy(() => import('./pages/admin/AdminActivityLogPa
 const AdminMockExamsPage = lazy(() => import('./pages/admin/AdminMockExamsPage'));
 const AdminResultsPage = lazy(() => import('./pages/admin/AdminResultsPage'));
 const AdminSchoolFilesPage = lazy(() => import('./pages/admin/AdminSchoolFilesPage'));
+const AdminReportCardsPage = lazy(() => import('./pages/admin/AdminReportCardsPage'));
 
 export function RouteFallback() {
   return (
@@ -188,6 +190,7 @@ function App() {
           <Route path="clubs" element={<ClubsPage />} />
           <Route path="exercises" element={<ExercisesPage />} />
           <Route path="school-files" element={<ParentSchoolFilesPage />} />
+          <Route path="report-cards" element={<ParentReportCardsPage />} />
           <Route path="resources" element={<ResourcesPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="timetable" element={<ParentTimetablePage />} />
@@ -247,6 +250,7 @@ function App() {
           <Route path="manage" element={<AdminDashboard />} />
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="school-files" element={<AdminSchoolFilesPage />} />
+          <Route path="report-cards" element={<AdminReportCardsPage />} />
           <Route path="resources" element={<AdminResourcesPage />} />
           <Route path="*" element={<AdminDashboardPage />} />
         </Route>

@@ -59,6 +59,7 @@ const ADMIN_PILLS: Array<{
   { to: '/admin/manage', label: 'إدارة', permission: 'manage_announcements' },
   { to: '/admin/users', label: 'المستخدمون', primaryOnly: true },
   { to: '/admin/school-files', label: 'قصص وتمارين PDF' },
+  { to: '/admin/report-cards', label: 'نتائج التلاميذ' },
   { to: '/admin/resources', label: 'الموارد والتمارين', permission: 'manage_content' },
 ];
 

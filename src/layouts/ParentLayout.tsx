@@ -13,6 +13,10 @@ import {
   chimeOnNewPaymentNotifications,
   initPaymentSoundUnlock,
 } from '../lib/paymentNotificationSound';
+import {
+  chimeOnNewResultNotifications,
+  initResultSoundUnlock,
+} from '../lib/resultNotificationSound';
 import { BRAND } from '../brand';
 import { isDarkMode, setDarkMode } from '../lib/theme';
 import BackButton from '../components/layout/BackButton';
@@ -72,6 +76,7 @@ export default function ParentLayout() {
   useEffect(() => {
     initPdfSoundUnlock();
     initPaymentSoundUnlock();
+    initResultSoundUnlock();
     let cancelled = false;
 
     const checkNotifications = () => {
@@ -82,7 +87,10 @@ export default function ParentLayout() {
           if (cancelled || !Array.isArray(list)) return;
           const paymentPlayed = await chimeOnNewPaymentNotifications(list);
           if (!paymentPlayed) {
-            await chimeOnNewSchoolFileNotifications(list);
+            const resultPlayed = await chimeOnNewResultNotifications(list);
+            if (!resultPlayed) {
+              await chimeOnNewSchoolFileNotifications(list);
+            }
           }
         })
         .catch(() => {});
