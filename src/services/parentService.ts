@@ -48,8 +48,11 @@ export const parentService = {
   /**
    * جلب مركز الإشعارات الموحد (إعلانات + غيابات + نتائج جديدة).
    */
-  async getNotifications(): Promise<any[]> {
-    const response = await apiClient.get<any[]>('/mobile/parent/notifications');
+  async getNotifications(options?: { forceRefresh?: boolean }): Promise<any[]> {
+    const response = await apiClient.get<any[]>(
+      '/mobile/parent/notifications',
+      options?.forceRefresh ? ({ forceRefresh: true } as any) : undefined
+    );
     return response.data;
   },
 

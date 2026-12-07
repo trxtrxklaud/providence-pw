@@ -77,7 +77,7 @@ export default function ParentLayout() {
     const checkNotifications = () => {
       if (cancelled || document.visibilityState === 'hidden') return;
       parentService
-        .getNotifications()
+        .getNotifications({ forceRefresh: true })
         .then(async (list) => {
           if (cancelled || !Array.isArray(list)) return;
           const paymentPlayed = await chimeOnNewPaymentNotifications(list);
