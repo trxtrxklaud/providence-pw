@@ -4,6 +4,11 @@ import { useAuthStore } from '../store/useAuthStore';
 import { requestSafeLogout } from '../lib/logoutGuard';
 import { useAppStore } from '../store/useAppStore';
 import { parentAPI } from '../services/parentApi';
+import { parentService } from '../services/parentService';
+import {
+  chimeOnNewSchoolFileNotifications,
+  initPdfSoundUnlock,
+} from '../lib/pdfNotificationSound';
 import { BRAND } from '../brand';
 import { isDarkMode, setDarkMode } from '../lib/theme';
 import BackButton from '../components/layout/BackButton';
@@ -58,6 +63,38 @@ export default function ParentLayout() {
         console.error('Error fetching parent home summary:', err);
       });
   }, [setChildren, setActiveChild]);
+
+  // إشعار صوتي خفيف (Web Audio API) عند وصول ملف PDF جديد للولي
+  useEffect(() => {
+    initPdfSoundUnlock();
+    let cancelled = false;
+
+    const checkPdfNotifications = () => {
+      if (cancelled || document.visibilityState === 'hidden') return;
+      parentService
+        .getNotifications()
+        .then((list) => {
+          if (cancelled || !Array.isArray(list)) return;
+          void chimeOnNewSchoolFileNotifications(list);
+        })
+        .catch(() => {});
+    };
+
+    checkPdfNotifications();
+    const intervalId = window.setInterval(checkPdfNotifications, 30_000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        checkPdfNotifications();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
 
   const toggleDarkMode = () => {
     const next = !dark;

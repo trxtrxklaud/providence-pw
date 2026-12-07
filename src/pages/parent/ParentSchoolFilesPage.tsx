@@ -18,6 +18,7 @@ import {
   type SchoolFileType,
 } from '@/services/schoolFilesApi';
 import { isPdfCached } from '@/lib/pdfCache';
+import { chimeOnNewSchoolFileNotifications } from '@/lib/pdfNotificationSound';
 
 interface SchoolFileNotification {
   id: string;
@@ -57,6 +58,7 @@ export default function ParentSchoolFilesPage() {
           (n: any) => !n.read_at && (n.type === 'school_file' || n.data?.type === 'school_file')
         );
         setUnreadAlerts(unread);
+        void chimeOnNewSchoolFileNotifications(list);
       })
       .catch(() => {});
     return () => {

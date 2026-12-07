@@ -4,6 +4,11 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { requestSafeLogout } from '../../lib/logoutGuard';
 import { parentAPI } from '../../services/parentApi';
 import {
+  isPdfSoundEnabled,
+  playPdfNotificationChime,
+  setPdfSoundEnabled,
+} from '../../lib/pdfNotificationSound';
+import {
   User,
   Lock,
   Moon,
@@ -13,6 +18,8 @@ import {
   CheckCircle2,
   AlertTriangle,
   Globe,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 
 export default function SettingsPage() {
@@ -35,6 +42,17 @@ export default function SettingsPage() {
     return document.documentElement.classList.contains('dark') ||
       localStorage.getItem('theme') === 'dark';
   });
+
+  const [pdfSoundOn, setPdfSoundOn] = useState(() => isPdfSoundEnabled());
+
+  const togglePdfSound = () => {
+    const next = !pdfSoundOn;
+    setPdfSoundEnabled(next);
+    setPdfSoundOn(next);
+    if (next) {
+      void playPdfNotificationChime({ force: true });
+    }
+  };
 
   const toggleDarkMode = () => {
     if (isDarkMode) {
@@ -294,6 +312,51 @@ export default function SettingsPage() {
           >
             <span className="w-4 h-4 rounded-full bg-white shadow-xs" />
           </button>
+        </div>
+
+        {/* صوت إشعارات ملفات PDF */}
+        <div className="flex items-center justify-between gap-2 py-2 border-b border-slate-100 dark:border-slate-700/60">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {pdfSoundOn ? (
+              <Volume2 className="w-5 h-5 text-[#c42e75] shrink-0" />
+            ) : (
+              <VolumeX className="w-5 h-5 text-slate-400 shrink-0" />
+            )}
+            <div className="min-w-0">
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block">
+                صوت إشعارات ملفات PDF
+              </span>
+              <span className="text-[11px] text-slate-400 block">
+                {pdfSoundOn
+                  ? 'تشغيل تنبيه صوتي قصير عند وصول قصة أو تمارين جديدة'
+                  : 'التنبيه الصوتي متوقف'}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {pdfSoundOn && (
+              <button
+                type="button"
+                onClick={() => void playPdfNotificationChime({ force: true })}
+                className="px-2.5 py-1 rounded-lg bg-pink-50 dark:bg-pink-950/50 text-[#c42e75] dark:text-pink-300 text-[11px] font-bold hover:bg-pink-100 cursor-pointer"
+              >
+                تجربة
+              </button>
+            )}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={pdfSoundOn}
+              aria-label="تشغيل أو إيقاف صوت إشعارات ملفات PDF"
+              onClick={togglePdfSound}
+              className={`w-12 h-6 flex items-center rounded-full p-1 transition-colors cursor-pointer ${
+                pdfSoundOn ? 'bg-[#c42e75] justify-end' : 'bg-slate-300 dark:bg-slate-600 justify-start'
+              }`}
+            >
+              <span className="w-4 h-4 rounded-full bg-white shadow-xs" />
+            </button>
+          </div>
         </div>
 
         <div className="flex items-center justify-between py-2">
