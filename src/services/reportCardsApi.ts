@@ -32,6 +32,9 @@ export interface ReportCardSectionOption {
   id: number;
   name: string;
   level_name: string;
+  level_code?: string;
+  level_order?: number;
+  mock_exam_options?: string[];
   label: string;
 }
 
@@ -87,6 +90,7 @@ export const reportCardsApi = {
   async importBatch(payload: {
     class_id: number;
     term: string;
+    mock_exam?: string;
     source_type: 'image' | 'file' | 'link';
     file?: File | null;
     source_url?: string;
@@ -94,6 +98,9 @@ export const reportCardsApi = {
     const fd = new FormData();
     fd.append('class_id', String(payload.class_id));
     fd.append('term', payload.term);
+    if (payload.mock_exam && payload.mock_exam.trim() !== '') {
+      fd.append('mock_exam', payload.mock_exam.trim());
+    }
     fd.append('source_type', payload.source_type);
     if (payload.file) {
       fd.append('file', payload.file);

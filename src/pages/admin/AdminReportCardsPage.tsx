@@ -22,7 +22,33 @@ import {
   type StudentReportCardItem,
 } from '@/services/reportCardsApi';
 
-const TERM_PRESETS = ['الفصل الأول', 'الفصل الثاني', 'الفصل الثالث', 'الدوري الأول', 'الدوري الثاني'];
+const TRIMESTER_OPTIONS = ['الثلاثي الأول', 'الثلاثي الثاني', 'الثلاثي الثالث'] as const;
+
+function getMockExamOptionsForSection(section?: ReportCardSectionOption): string[] {
+  if (!section) return [];
+  if (Array.isArray(section.mock_exam_options)) {
+    return section.mock_exam_options;
+  }
+  const code = (section.level_code || '').toUpperCase();
+  const label = `${section.level_name || ''} ${section.label || ''}`;
+  if (code.startsWith('PRE')) return [];
+  if (code === 'L6' || code === 'G6' || label.includes('السادسة') || section.level_order === 6) {
+    return ['التجريبي الأول', 'التجريبي الثاني', 'التجريبي الثالث'];
+  }
+  if (
+    code === 'L4' ||
+    code === 'G4' ||
+    code === 'L5' ||
+    code === 'G5' ||
+    label.includes('الرابعة') ||
+    label.includes('الخامسة') ||
+    section.level_order === 4 ||
+    section.level_order === 5
+  ) {
+    return ['التجريبي الأول', 'التجريبي الثاني'];
+  }
+  return [];
+}
 
 const STATUS_META: Record<
   ResultImportBatchItem['status'],
@@ -50,11 +76,21 @@ export default function AdminReportCardsPage() {
   // Add Results Modal
   const [modalOpen, setModalOpen] = useState(false);
   const [classId, setClassId] = useState<string>('');
-  const [term, setTerm] = useState<string>('الفصل الأول');
+  const [term, setTerm] = useState<string>('الثلاثي الأول');
+  const [mockExam, setMockExam] = useState<string>('');
   const [sourceType, setSourceType] = useState<'image' | 'file' | 'link'>('image');
   const [file, setFile] = useState<File | null>(null);
   const [sourceUrl, setSourceUrl] = useState<string>('');
   const [submitting, setSubmitting] = useState(false);
+
+  const selectedSection = sections.find((s) => String(s.id) === classId);
+  const availableMockExams = getMockExamOptionsForSection(selectedSection);
+
+  useEffect(() => {
+    if (mockExam && !availableMockExams.includes(mockExam)) {
+      setMockExam('');
+    }
+  }, [classId, availableMockExams, mockExam]);
 
   // Batch Review & Publish Modal
   const [reviewBatch, setReviewBatch] = useState<ResultImportBatchDetail | null>(null);
@@ -158,12 +194,14 @@ export default function AdminReportCardsPage() {
       const res = await reportCardsApi.importBatch({
         class_id: Number(classId),
         term: term.trim(),
+        mock_exam: availableMockExams.length > 0 && mockExam ? mockExam : undefined,
         source_type: sourceType,
         file: sourceType === 'link' ? null : file,
         source_url: sourceType === 'link' ? sourceUrl.trim() : undefined,
       });
       setFeedback({ type: 'success', text: res.message || 'تم إرسال النتائج للتحليل بالخلفية بنجاح.' });
       setModalOpen(false);
+      setMockExam('');
       setFile(null);
       setSourceUrl('');
       setTab('batches');
@@ -326,8 +364,8 @@ export default function AdminReportCardsPage() {
             onChange={(e) => setFilterTerm(e.target.value)}
             className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
           >
-            <option value="">كل الفصول والدورات</option>
-            {TERM_PRESETS.map((t) => (
+            <option value="">كل الثلاثيات</option>
+            {TRIMESTER_OPTIONS.map((t) => (
               <option key={t} value={t}>
                 {t}
               </option>
@@ -508,36 +546,47 @@ export default function AdminReportCardsPage() {
                 </select>
               </div>
 
-              {/* د) اختيار الفصل/الدوري */}
+              {/* د) اختيار الثلاثي (قائمة اختيار بثلاثة خيارات فقط) */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                  الفصل / الدوري:
+                  الثلاثي:
                 </label>
-                <div className="flex flex-wrap gap-1.5 mb-2">
-                  {TERM_PRESETS.map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => setTerm(preset)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
-                        term === preset
-                          ? 'bg-[#c42e75] text-white'
-                          : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200'
-                      }`}
-                    >
-                      {preset}
-                    </button>
-                  ))}
-                </div>
-                <input
-                  type="text"
+                <select
                   required
                   value={term}
                   onChange={(e) => setTerm(e.target.value)}
-                  placeholder="مثال: الفصل الأول"
-                  className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs"
-                />
+                  aria-label="الثلاثي"
+                  className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+                >
+                  {TRIMESTER_OPTIONS.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
+                </select>
               </div>
+
+              {/* هـ) حقل التجريبي (اختياري) — يظهر فقط للأقسام من الرابعة إلى السادسة */}
+              {availableMockExams.length > 0 && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
+                    التجريبي <span className="text-[11px] font-normal text-slate-400">(اختياري)</span>:
+                  </label>
+                  <select
+                    value={mockExam}
+                    onChange={(e) => setMockExam(e.target.value)}
+                    aria-label="التجريبي"
+                    className="w-full p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold"
+                  >
+                    <option value="">بدون تجريبي (اختياري)</option>
+                    {availableMockExams.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
 
               {/* ب) اختيار نوع المصدر */}
               <div>
@@ -680,7 +729,7 @@ export default function AdminReportCardsPage() {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-slate-500 mb-1">الفصل / الدوري:</label>
+                      <label className="block text-[11px] font-bold text-slate-500 mb-1">الثلاثي:</label>
                       <input
                         type="text"
                         value={publishTerm}
