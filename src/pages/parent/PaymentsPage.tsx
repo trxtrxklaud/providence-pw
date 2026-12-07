@@ -144,58 +144,87 @@ export default function PaymentsPage() {
           </div>
         </div>
 
-        {/* Legend */}
-        <div className="flex items-center gap-4 text-xs font-bold pt-3 border-t border-slate-100 dark:border-slate-700/60">
-          <span className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
-            <span>مدفوع</span>
-          </span>
-          <span className="flex items-center gap-1.5 text-amber-700 dark:text-amber-300">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
-            <span>جزئي</span>
-          </span>
-          <span className="flex items-center gap-1.5 text-rose-700 dark:text-rose-300">
-            <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
-            <span>غير مدفوع</span>
-          </span>
+        {/* Legend & Counters */}
+        <div className="flex flex-wrap items-center justify-between gap-3 text-xs font-bold pt-3 border-t border-slate-100 dark:border-slate-700/60">
+          <div className="flex items-center gap-4">
+            <span className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+              <span>مدفوع</span>
+            </span>
+            <span className="flex items-center gap-1.5 text-rose-700 dark:text-rose-300">
+              <span className="w-2.5 h-2.5 rounded-full bg-rose-500" />
+              <span>متأخر</span>
+            </span>
+            <span className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+              <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
+              <span>قادم</span>
+            </span>
+          </div>
+
+          {typeof paymentStatus?.paid_count === 'number' && (
+            <div className="flex items-center gap-2 text-[11px]">
+              <span className="px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300">
+                مدفوع: {paymentStatus.paid_count}
+              </span>
+              {(paymentStatus.overdue_count ?? 0) > 0 && (
+                <span className="px-2 py-0.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300">
+                  متأخر: {paymentStatus.overdue_count}
+                </span>
+              )}
+              {(paymentStatus.upcoming_count ?? 0) > 0 && (
+                <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-700/60 text-slate-600 dark:text-slate-300">
+                  قادم: {paymentStatus.upcoming_count}
+                </span>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Months Grid (Strictly month names only, no numbers, no amounts!) */}
+      {/* Installments Grid (رقم القسط مع اسم الشهر فقط، بدون تفاصيل زائدة) */}
       <div>
         <h4 className="text-xs font-extrabold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2.5 px-1">
-          الأشهر الدراسية
+          الأقساط الشهرية
         </h4>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {paymentStatus?.months.map((m) => {
             const isPaid = m.status === 'paid';
+            const isOverdue = m.status === 'overdue' || m.status === 'unpaid';
             const isPartial = m.status === 'partial';
 
             const cardBg = isPaid
               ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/80 text-emerald-950 dark:text-emerald-100'
+              : isOverdue
+              ? 'bg-rose-50/75 dark:bg-rose-950/35 border-rose-200 dark:border-rose-800/80 text-rose-950 dark:text-rose-100'
               : isPartial
               ? 'bg-amber-50/80 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800/80 text-amber-950 dark:text-amber-100'
-              : 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/80 text-rose-950 dark:text-rose-100';
+              : 'bg-slate-50/90 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200';
 
-            const dotColor = isPaid ? 'bg-emerald-500' : isPartial ? 'bg-amber-500' : 'bg-rose-500';
-            const label = isPaid ? 'مدفوع' : isPartial ? 'جزئي' : 'غير مدفوع';
+            const dotColor = isPaid
+              ? 'bg-emerald-500'
+              : isOverdue
+              ? 'bg-rose-500'
+              : isPartial
+              ? 'bg-amber-500'
+              : 'bg-slate-400';
+
+            const label = isPaid
+              ? 'مدفوع'
+              : isOverdue
+              ? 'متأخر'
+              : isPartial
+              ? 'جزئي'
+              : 'قادم';
 
             return (
               <div
-                key={m.month_name}
-                className={`p-4 rounded-3xl border shadow-xs flex items-center justify-between transition-transform ${cardBg}`}
+                key={m.month_key || m.month_name}
+                className={`p-4 rounded-3xl border shadow-xs flex items-center justify-between gap-2 transition-transform ${cardBg}`}
               >
-                <div>
-                  <h5 className="font-black text-sm">{m.month_name}</h5>
-                  {m.is_due_now && !isPaid && (
-                    <span className="text-[10px] font-bold opacity-80 block mt-0.5">
-                      مستحق حالياً
-                    </span>
-                  )}
-                </div>
+                <h5 className="font-black text-sm">{m.month_name}</h5>
 
-                <div className="flex items-center gap-1.5 px-2.5 py-1 bg-white/70 dark:bg-slate-900/60 backdrop-blur-xs rounded-xl text-xs font-black shadow-2xs">
+                <div className="flex items-center gap-1.5 px-2.5 py-1 bg-white/80 dark:bg-slate-900/60 backdrop-blur-xs rounded-xl text-xs font-black shadow-2xs shrink-0">
                   <span className={`w-2 h-2 rounded-full ${dotColor}`} />
                   <span>{label}</span>
                 </div>
@@ -210,7 +239,7 @@ export default function PaymentsPage() {
         <div className="p-5 bg-linear-to-r from-amber-500 to-amber-600 rounded-3xl text-slate-950 shadow-md shadow-amber-500/20 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div>
             <h4 className="font-black text-sm mb-0.5">
-              يوجد تأخير أو تسديد جزئي في الأقساط
+              توجد أقساط متأخرة
             </h4>
             <p className="text-xs text-amber-950/80 font-medium">
               يرجى تسوية الوضعية المالية مع إدارة المدرسة لضمان استمرارية الخدمات.

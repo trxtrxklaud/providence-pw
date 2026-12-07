@@ -309,13 +309,14 @@ export default function ParentDashboardPage() {
         <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-200 mb-2.5 px-1">
           وصول سريع
         </h3>
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5 text-center">
+        <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 text-center">
           {[
             { label: 'أبنائي', icon: Users, to: '/parent/children', color: 'bg-pink-50 text-[#c42e75] dark:bg-pink-950/60 dark:text-pink-400' },
             { label: 'الامتحانات', icon: CalendarCheck, to: '/parent/exams', color: 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400' },
             { label: 'الواجبات', icon: BookOpen, to: '/parent/homework', color: 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400' },
             { label: 'النتائج', icon: Award, to: '/parent/results', color: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400' },
             { label: 'التسديد', icon: CreditCard, to: '/parent/payments', color: 'bg-teal-50 text-teal-600 dark:bg-teal-950/60 dark:text-teal-400' },
+            { label: 'النوادي', icon: Sparkles, to: '/parent/clubs', color: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400' },
             { label: 'قصص وتمارين', icon: FileText, to: '/parent/school-files', color: 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400' },
             { label: 'الرسائل', icon: MessageSquare, to: '/parent/messages', color: 'bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400' },
           ].map((item) => {

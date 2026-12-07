@@ -33,6 +33,7 @@ const MorePage = lazy(() => import('./pages/parent/MorePage'));
 const ExamsPage = lazy(() => import('./pages/parent/ExamsPage'));
 const ResultsPage = lazy(() => import('./pages/parent/ResultsPage'));
 const PaymentsPage = lazy(() => import('./pages/parent/PaymentsPage'));
+const ClubsPage = lazy(() => import('./pages/parent/ClubsPage'));
 const ExercisesPage = lazy(() => import('./pages/parent/ExercisesPage'));
 const SettingsPage = lazy(() => import('./pages/parent/SettingsPage'));
 const ParentInboxPage = lazy(() => import('./pages/parent/ParentInboxPage'));
@@ -184,6 +185,7 @@ function App() {
           <Route path="results" element={<ResultsPage />} />
           <Route path="mock-exams" element={<ParentMockExamsPage />} />
           <Route path="payments" element={<PaymentsPage />} />
+          <Route path="clubs" element={<ClubsPage />} />
           <Route path="exercises" element={<ExercisesPage />} />
           <Route path="school-files" element={<ParentSchoolFilesPage />} />
           <Route path="resources" element={<ResourcesPage />} />

@@ -153,8 +153,10 @@ export interface ResultItem {
 }
 
 export interface PaymentMonthItem {
+  installment_number?: number;
+  month_key?: string;
   month_name: string;
-  status: 'paid' | 'partial' | 'unpaid';
+  status: 'paid' | 'overdue' | 'upcoming' | 'partial' | 'unpaid';
   is_due_now: boolean;
 }
 
@@ -163,8 +165,29 @@ export interface PaymentStatusResponse {
   student_id: number;
   student_name: string;
   months: PaymentMonthItem[];
+  paid_count?: number;
+  overdue_count?: number;
+  upcoming_count?: number;
   summary_text: string;
   has_delay: boolean;
+}
+
+export interface ParentClubItem {
+  id: number;
+  name: string;
+  description: string | null;
+  monthly_fee: number | null;
+  is_active: boolean;
+  is_enrolled: boolean;
+  subscription_status: string | null;
+  start_date: string | null;
+}
+
+export interface ParentClubsResponse {
+  student_id: number;
+  student_name: string;
+  academic_year: string | null;
+  clubs: ParentClubItem[];
 }
 
 export interface MessageItem {
@@ -325,6 +348,11 @@ export const parentAPI = {
 
   getPaymentStatus: async (studentId: number): Promise<PaymentStatusResponse> => {
     const res = await api.get(`/mobile/parent/children/${studentId}/payment-status`);
+    return res.data;
+  },
+
+  getChildClubs: async (studentId: number): Promise<ParentClubsResponse> => {
+    const res = await api.get(`/mobile/parent/children/${studentId}/clubs`);
     return res.data;
   },
 
