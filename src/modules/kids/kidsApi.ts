@@ -510,6 +510,15 @@ export function toKidsGame(content: {
   };
 }
 
+export function formatKidsMetaLabel(skill?: string | null, theme?: string | null): string {
+  const s = typeof skill === 'string' ? skill.trim() : '';
+  const t = typeof theme === 'string' ? theme.trim() : '';
+  if (s && t && s === t) {
+    return s;
+  }
+  return [s, t].filter(Boolean).join(' · ');
+}
+
 export function toKidsStory(content: {
   id: number | string;
   type: string;

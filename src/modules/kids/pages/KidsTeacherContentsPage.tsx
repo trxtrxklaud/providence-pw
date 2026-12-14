@@ -16,6 +16,7 @@ import {
   createTeacherContent,
   deleteTeacherContent,
   extractKidsApiError,
+  formatKidsMetaLabel,
   getTeacherContent,
   listTeacherContents,
   listTeacherSections,
@@ -229,6 +230,14 @@ export default function KidsTeacherContentsPage() {
         </div>
       )}
 
+      {/* Notice when teacher has no assigned sections */}
+      {!loading && !error && sections.length === 0 && (
+        <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>لا توجد أقسام مسندة لك حالياً — يمكنك إنشاء المحتوى وحفظه كمسوّدة، ويتعطل الإرسال حتى إسناد قسم.</span>
+        </div>
+      )}
+
       {/* List */}
       {loading ? (
         <div className="py-14 text-center bg-white dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700 text-xs font-bold text-slate-400 flex flex-col items-center gap-2">
@@ -298,9 +307,9 @@ export default function KidsTeacherContentsPage() {
                 <div>
                   <h3 className="text-sm font-black text-slate-900 dark:text-white">{item.title}</h3>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {item.level_name || `السنة ${item.level_id}`}
-                    {item.skill ? ` · ${item.skill}` : ''}
-                    {item.theme ? ` · ${item.theme}` : ''}
+                    {[item.level_name || `السنة ${item.level_id}`, formatKidsMetaLabel(item.skill, item.theme)]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </p>
                 </div>
 
@@ -325,8 +334,10 @@ export default function KidsTeacherContentsPage() {
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
+                    disabled={sections.length === 0}
                     onClick={() => openAssignModal(item)}
-                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
+                    title={sections.length === 0 ? 'لا توجد أقسام مسندة لك حالياً' : 'إرسال للأقسام'}
+                    className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 dark:disabled:bg-slate-700 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Send className="w-3.5 h-3.5" />
                     <span>إرسال للأقسام</span>
@@ -450,7 +461,7 @@ export default function KidsTeacherContentsPage() {
               </button>
               <button
                 type="button"
-                disabled={savingAssign}
+                disabled={savingAssign || sections.length === 0}
                 onClick={() => void handleSendToSections()}
                 className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-black cursor-pointer"
               >

@@ -75,7 +75,13 @@ export default function KidsStoriesPage() {
       setFromOfflineSnapshot(offlineFlag);
       setCards(details);
     } catch (err: unknown) {
-      setStoriesError(extractKidsApiError(err, 'تعذر تحميل القصص المتاحة للطفل').message);
+      const apiErr = extractKidsApiError(err, 'تعذر تحميل القصص المتاحة للطفل');
+      if (apiErr.status === 403) {
+        setCards([]);
+        setStoriesError(null);
+      } else {
+        setStoriesError(apiErr.message);
+      }
     } finally {
       setLoadingStories(false);
     }
@@ -144,7 +150,7 @@ export default function KidsStoriesPage() {
 
       {cards.length === 0 ? (
         <div className="text-center py-6 bg-white dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700">
-          <p className="text-xs text-slate-500 dark:text-slate-400">لا توجد قصص منشورة لقسم الطفل حالياً</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">لا يوجد محتوى بعد</p>
         </div>
       ) : (
         <div className="space-y-4">

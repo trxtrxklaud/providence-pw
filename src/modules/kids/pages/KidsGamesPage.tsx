@@ -75,7 +75,13 @@ export default function KidsGamesPage() {
       setFromOfflineSnapshot(offlineFlag);
       setCards(details);
     } catch (err: unknown) {
-      setGamesError(extractKidsApiError(err, 'تعذر تحميل الألعاب المتاحة للطفل').message);
+      const apiErr = extractKidsApiError(err, 'تعذر تحميل الألعاب المتاحة للطفل');
+      if (apiErr.status === 403) {
+        setCards([]);
+        setGamesError(null);
+      } else {
+        setGamesError(apiErr.message);
+      }
     } finally {
       setLoadingGames(false);
     }
@@ -144,7 +150,7 @@ export default function KidsGamesPage() {
 
       {cards.length === 0 ? (
         <div className="text-center py-6 bg-white dark:bg-slate-800 rounded-3xl border border-slate-100 dark:border-slate-700">
-          <p className="text-xs text-slate-500 dark:text-slate-400">لا توجد ألعاب منشورة لقسم الطفل حالياً</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">لا يوجد محتوى بعد</p>
         </div>
       ) : (
         <div className="space-y-4">

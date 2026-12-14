@@ -599,7 +599,7 @@ export default function KidsAdminContentsPage() {
               </button>
               <button
                 type="button"
-                disabled={savingAssign}
+                disabled={savingAssign || sections.length === 0}
                 onClick={() => void handleAssignSubmit()}
                 className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-black cursor-pointer"
               >
