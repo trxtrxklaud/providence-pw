@@ -47,6 +47,8 @@ const KidsChildrenPage = lazy(() => import('./modules/kids/pages/KidsChildrenPag
 const KidsMaterialsPage = lazy(() => import('./modules/kids/pages/KidsMaterialsPage'));
 const KidsGamesPage = lazy(() => import('./modules/kids/pages/KidsGamesPage'));
 const KidsStoriesPage = lazy(() => import('./modules/kids/pages/KidsStoriesPage'));
+const KidsAdminContentsPage = lazy(() => import('./modules/kids/pages/KidsAdminContentsPage'));
+const KidsTeacherContentsPage = lazy(() => import('./modules/kids/pages/KidsTeacherContentsPage'));
 
 // Teacher Pages
 const TeacherDashboardPage = lazy(() => import('./pages/teacher/TeacherDashboardPage'));
@@ -274,6 +276,24 @@ function App() {
         {/* General Dashboard & Unauthorized */}
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/unauthorized" element={<Unauthorized />} />
+
+        {/* Kids Content Management */}
+        <Route
+          path="/kids/admin/contents"
+          element={
+            <ProtectedRoute allowedRoles={['admin', 'super-admin']}>
+              <KidsAdminContentsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/kids/teacher/contents"
+          element={
+            <ProtectedRoute allowedRoles={['teacher', 'teacher_female']}>
+              <KidsTeacherContentsPage />
+            </ProtectedRoute>
+          }
+        />
 
         {/* Default */}
         <Route path="/" element={<Navigate to="/login" replace />} />
