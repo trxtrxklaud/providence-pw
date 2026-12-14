@@ -1,0 +1,197 @@
+import { useEffect, useState } from 'react';
+import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { parentAPI } from '../../../services/parentApi';
+import type { ExerciseItem } from '../../../services/parentApi';
+import { KIDS_ENABLED } from '../config';
+import { AlertCircle, BookOpen, ExternalLink, FileText, Gamepad2, HelpCircle, RefreshCw } from 'lucide-react';
+
+// يسمح فقط بروابط http/https قبل عرضها كرابط قابل للنقر
+function isSafeUrl(raw?: string): boolean {
+  if (!raw || raw.trim() === '') return false;
+  try {
+    const parsed = new URL(raw, window.location.origin);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+export default function KidsMaterialsPage() {
+  const { childId } = useParams();
+  const navigate = useNavigate();
+  const [exercises, setExercises] = useState<ExerciseItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [unavailable, setUnavailable] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!KIDS_ENABLED) {
+      setLoading(false);
+      return;
+    }
+    if (!childId) {
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+
+    (async () => {
+      try {
+        const res = await parentAPI.getChildExercises(Number(childId));
+        const list = Array.isArray(res) ? res : res?.exercises ?? [];
+        if (!cancelled) {
+          setExercises(list);
+          setUnavailable(false);
+          setError(null);
+        }
+      } catch (err: unknown) {
+        if (!cancelled) {
+          const status = (err as { response?: { status?: number } })?.response?.status;
+          if (status === 404 || status === 405) {
+            setUnavailable(true);
+          } else {
+            setError('تعذر تحميل التمارين، يرجى المحاولة لاحقاً');
+          }
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => { cancelled = true; };
+  }, [childId]);
+
+  if (!KIDS_ENABLED) {
+    return <Navigate to="/parent" replace />;
+  }
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[40vh]">
+        <div className="w-8 h-8 rounded-full border-3 border-slate-200 border-t-indigo-600 animate-spin" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-8 text-center bg-white dark:bg-slate-800 rounded-3xl border border-red-100 dark:border-red-900 shadow-xs">
+        <AlertCircle className="w-12 h-12 text-red-400 mx-auto mb-3" />
+        <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100 mb-4">{error}</h3>
+        <button
+          onClick={() => window.location.reload()}
+          className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white text-xs font-bold rounded-xl"
+        >
+          <RefreshCw className="w-4 h-4" />
+          إعادة المحاولة
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-5" dir="rtl" style={{ fontFamily: "'IBM Plex Sans Arabic', sans-serif" }}>
+      <div>
+        <h2 className="text-lg font-black text-slate-900 dark:text-white">مواد الطفل</h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400">التمارين والمواد التعليمية المتاحة للطفل</p>
+      </div>
+
+      <section className="bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-100 dark:border-slate-700 shadow-xs space-y-4">
+        <div className="flex items-center gap-2">
+          <FileText className="w-4 h-4 text-indigo-500" />
+          <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">التمارين</h3>
+        </div>
+
+        {unavailable ? (
+          <div className="text-center py-6">
+            <p className="text-xs text-slate-500 dark:text-slate-400">التمارين غير متاحة حالياً</p>
+          </div>
+        ) : exercises.length === 0 ? (
+          <div className="text-center py-6">
+            <p className="text-xs text-slate-500 dark:text-slate-400">لا توجد تمارين مرسلة لهذا الطفل بعد</p>
+          </div>
+        ) : (
+          <div className="grid gap-3">
+            {exercises.map((exercise) => {
+              const dateLabel = exercise.created_at
+                ? new Date(exercise.created_at).toLocaleDateString('en-GB')
+                : '';
+              return (
+                <div key={exercise.id} className="border border-slate-100 dark:border-slate-700 rounded-2xl p-4 space-y-2">
+                  <div className="min-w-0">
+                    <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100 break-words">{exercise.title}</h4>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                      <span className="px-2 py-0.5 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-300 rounded-full font-bold">
+                        {exercise.subject}
+                      </span>
+                      {dateLabel ? <span>{dateLabel}</span> : null}
+                    </div>
+                  </div>
+                  {isSafeUrl(exercise.file_url) ? (
+                    <a
+                      href={exercise.file_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold rounded-xl transition-colors"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      فتح المادة
+                    </a>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <section className="bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-100 dark:border-slate-700 shadow-xs space-y-3">
+        <div className="flex items-center gap-2">
+          <BookOpen className="w-4 h-4 text-indigo-500" />
+          <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">المواد التعليمية</h3>
+        </div>
+        <p className="text-xs text-slate-500 dark:text-slate-400 leading-5">
+          المواد التعليمية متاحة من صفحة المصادر. يمكنك تصفحها والوصول إليها من هناك.
+        </p>
+        <button
+          type="button"
+          onClick={() => navigate('/parent/resources')}
+          className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
+        >
+          <BookOpen className="w-4 h-4" />
+          الانتقال إلى المصادر
+        </button>
+      </section>
+
+      <section className="bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-100 dark:border-slate-700 shadow-xs space-y-3">
+        <div className="flex items-center gap-2">
+          <HelpCircle className="w-4 h-4 text-indigo-500" />
+          <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">الألعاب والقصص</h3>
+        </div>
+        <p className="text-xs text-slate-500 dark:text-slate-400 leading-5">
+          ألعاب معرفية وقصص قصيرة مع أسئلة فهم حسب المستوى الدراسي للطفل.
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={() => childId && navigate(`/parent/kids/${childId}/games`)}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
+          >
+            <Gamepad2 className="w-4 h-4" />
+            الألعاب
+          </button>
+          <button
+            type="button"
+            onClick={() => childId && navigate(`/parent/kids/${childId}/stories`)}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
+          >
+            <BookOpen className="w-4 h-4" />
+            القصص
+          </button>
+        </div>
+      </section>
+    </div>
+  );
+}

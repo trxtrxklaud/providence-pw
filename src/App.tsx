@@ -43,6 +43,11 @@ const ParentMockExamsPage = lazy(() => import('./pages/parent/ParentMockExamsPag
 const ParentSchoolFilesPage = lazy(() => import('./pages/parent/ParentSchoolFilesPage'));
 const ParentReportCardsPage = lazy(() => import('./pages/parent/ParentReportCardsPage'));
 
+const KidsChildrenPage = lazy(() => import('./modules/kids/pages/KidsChildrenPage'));
+const KidsMaterialsPage = lazy(() => import('./modules/kids/pages/KidsMaterialsPage'));
+const KidsGamesPage = lazy(() => import('./modules/kids/pages/KidsGamesPage'));
+const KidsStoriesPage = lazy(() => import('./modules/kids/pages/KidsStoriesPage'));
+
 // Teacher Pages
 const TeacherDashboardPage = lazy(() => import('./pages/teacher/TeacherDashboardPage'));
 const TeacherTimetablePage = lazy(() => import('./pages/teacher/TeacherTimetablePage'));
@@ -189,6 +194,10 @@ function App() {
           <Route path="payments" element={<PaymentsPage />} />
           <Route path="clubs" element={<ClubsPage />} />
           <Route path="exercises" element={<ExercisesPage />} />
+          <Route path="kids" element={<KidsChildrenPage />} />
+          <Route path="kids/:childId/materials" element={<KidsMaterialsPage />} />
+          <Route path="kids/:childId/games" element={<KidsGamesPage />} />
+          <Route path="kids/:childId/stories" element={<KidsStoriesPage />} />
           <Route path="school-files" element={<ParentSchoolFilesPage />} />
           <Route path="report-cards" element={<ParentReportCardsPage />} />
           <Route path="resources" element={<ResourcesPage />} />
