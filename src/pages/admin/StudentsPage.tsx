@@ -6,6 +6,7 @@ import EmptyState from '@/components/EmptyState';
 import { getActiveEnrollment } from '@/utils/enrollment';
 import { exportToCSV } from '@/utils/exportUtils';
 import { ArrowRightLeft, Trash2, Download, Filter, Plus, X } from 'lucide-react';
+import ChildSpaceButton from '@/components/ChildSpaceButton';
 
 const formatTND = (n: number | string | null | undefined) =>
   `${Number(n ?? 0).toFixed(3)} د.ت`;
@@ -17,8 +18,10 @@ interface StudentDetail {
 }
 
 export default function StudentsPage() {
-  const { isPrimaryAdmin, hasPermission } = useAuthStore();
+  const { isPrimaryAdmin, hasPermission, user, activeRole } = useAuthStore();
   const primaryAdmin = isPrimaryAdmin();
+  const currentRole = activeRole || (typeof user?.role === 'string' ? user.role : user?.role?.name || '');
+  const canAccessKidsSpace = currentRole === 'admin' || currentRole === 'super-admin';
   const canViewFinance = primaryAdmin || hasPermission('view_financial_summary');
 
   const [students, setStudents] = useState<AdminStudent[]>([]);
@@ -423,39 +426,44 @@ export default function StudentsPage() {
                   </div>
 
                   <div className="shrink-0">
-                    {primaryAdmin ? (
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setTransferStudent(s);
-                            setTargetSectionId('');
-                            setTransferMsg(null);
-                          }}
-                          title="نقل إلى قسم آخر"
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-500/20 hover:bg-blue-100 dark:hover:bg-blue-500/30 text-blue-700 dark:text-blue-200 border border-blue-200/70 dark:border-blue-400/30 text-xs font-bold transition-all cursor-pointer"
-                        >
-                          <ArrowRightLeft className="w-3.5 h-3.5" />
-                          <span>نقل</span>
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setDeleteStudentTarget(s);
-                            setDeleteMsg(null);
-                          }}
-                          title="أرشفة / إلغاء ترسيم"
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/20 hover:bg-rose-100 dark:hover:bg-rose-500/30 text-rose-700 dark:text-rose-200 border border-rose-200/70 dark:border-rose-400/30 text-xs font-bold transition-all cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>أرشفة</span>
-                        </button>
-                      </div>
-                    ) : (
-                      <span className="text-[11px] text-slate-600 dark:text-slate-300 font-semibold">
-                        عرض فقط
-                      </span>
-                    )}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {canAccessKidsSpace && (
+                        <ChildSpaceButton childId={s.id} basePath="/admin/kids" />
+                      )}
+                      {primaryAdmin ? (
+                        <>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setTransferStudent(s);
+                              setTargetSectionId('');
+                              setTransferMsg(null);
+                            }}
+                            title="نقل إلى قسم آخر"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-500/20 hover:bg-blue-100 dark:hover:bg-blue-500/30 text-blue-700 dark:text-blue-200 border border-blue-200/70 dark:border-blue-400/30 text-xs font-bold transition-all cursor-pointer"
+                          >
+                            <ArrowRightLeft className="w-3.5 h-3.5" />
+                            <span>نقل</span>
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDeleteStudentTarget(s);
+                              setDeleteMsg(null);
+                            }}
+                            title="أرشفة / إلغاء ترسيم"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/20 hover:bg-rose-100 dark:hover:bg-rose-500/30 text-rose-700 dark:text-rose-200 border border-rose-200/70 dark:border-rose-400/30 text-xs font-bold transition-all cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>أرشفة</span>
+                          </button>
+                        </>
+                      ) : !canAccessKidsSpace ? (
+                        <span className="text-[11px] text-slate-600 dark:text-slate-300 font-semibold">
+                          عرض فقط
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
                 </div>
 
@@ -565,37 +573,42 @@ export default function StudentsPage() {
                         )}
                       </td>
                       <td className="p-3 text-center">
-                        {primaryAdmin ? (
-                          <div className="flex items-center justify-center gap-1.5">
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setTransferStudent(s);
-                                setTargetSectionId('');
-                                setTransferMsg(null);
-                              }}
-                              title="نقل إلى قسم آخر"
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-500/20 hover:bg-blue-100 dark:hover:bg-blue-500/30 text-blue-700 dark:text-blue-200 border border-blue-200/70 dark:border-blue-400/30 text-xs font-bold transition-all cursor-pointer"
-                            >
-                              <ArrowRightLeft className="w-3.5 h-3.5" />
-                              <span>نقل</span>
-                            </button>
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setDeleteStudentTarget(s);
-                                setDeleteMsg(null);
-                              }}
-                              title="أرشفة / إلغاء ترسيم"
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/20 hover:bg-rose-100 dark:hover:bg-rose-500/30 text-rose-700 dark:text-rose-200 border border-rose-200/70 dark:border-rose-400/30 text-xs font-bold transition-all cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                              <span>أرشفة</span>
-                            </button>
-                          </div>
-                        ) : (
-                          <span className="text-[11px] text-slate-600 dark:text-slate-300 font-semibold">عرض فقط</span>
-                        )}
+                        <div className="flex flex-wrap items-center justify-center gap-1.5">
+                          {canAccessKidsSpace && (
+                            <ChildSpaceButton childId={s.id} basePath="/admin/kids" />
+                          )}
+                          {primaryAdmin ? (
+                            <>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setTransferStudent(s);
+                                  setTargetSectionId('');
+                                  setTransferMsg(null);
+                                }}
+                                title="نقل إلى قسم آخر"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-500/20 hover:bg-blue-100 dark:hover:bg-blue-500/30 text-blue-700 dark:text-blue-200 border border-blue-200/70 dark:border-blue-400/30 text-xs font-bold transition-all cursor-pointer"
+                              >
+                                <ArrowRightLeft className="w-3.5 h-3.5" />
+                                <span>نقل</span>
+                              </button>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setDeleteStudentTarget(s);
+                                  setDeleteMsg(null);
+                                }}
+                                title="أرشفة / إلغاء ترسيم"
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-500/20 hover:bg-rose-100 dark:hover:bg-rose-500/30 text-rose-700 dark:text-rose-200 border border-rose-200/70 dark:border-rose-400/30 text-xs font-bold transition-all cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>أرشفة</span>
+                              </button>
+                            </>
+                          ) : !canAccessKidsSpace ? (
+                            <span className="text-[11px] text-slate-600 dark:text-slate-300 font-semibold">عرض فقط</span>
+                          ) : null}
+                        </div>
                       </td>
                     </tr>
 

@@ -24,7 +24,7 @@ import { generateSession } from './mathGenerator';
 export default function KidsMentalMathPage() {
   const { childId } = useParams();
   const navigate = useNavigate();
-  const { loading, authorized, error, child, parentId, childIdNum } = useVerifiedKidsChild(childId);
+  const { loading, authorized, error, child, parentId, childIdNum, basePath, backToListPath } = useVerifiedKidsChild(childId);
 
   const [progress, setProgress] = useState<KidsMathProgress | null>(null);
   const [progressLoading, setProgressLoading] = useState(true);
@@ -78,7 +78,7 @@ export default function KidsMentalMathPage() {
         </h2>
         <button
           type="button"
-          onClick={() => navigate('/parent/kids')}
+          onClick={() => navigate(backToListPath)}
           className="min-h-[44px] px-4 rounded-xl bg-indigo-600 text-white text-xs font-bold inline-flex items-center gap-2"
         >
           <ArrowRight className="w-4 h-4" />
@@ -140,7 +140,7 @@ export default function KidsMentalMathPage() {
         </div>
         <button
           type="button"
-          onClick={() => navigate(`/parent/kids/${childIdNum}/materials`)}
+          onClick={() => navigate(`${basePath}/${childIdNum}/materials`)}
           className="min-h-[44px] px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold inline-flex items-center gap-1.5"
         >
           <ArrowRight className="w-4 h-4" />

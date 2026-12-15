@@ -94,7 +94,7 @@ function drawStroke(
 export default function KidsQuickDraw() {
   const { childId } = useParams();
   const navigate = useNavigate();
-  const { loading, authorized, error, child, parentId, childIdNum } = useVerifiedKidsChild(childId);
+  const { loading, authorized, error, child, parentId, childIdNum, basePath, backToListPath } = useVerifiedKidsChild(childId);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -334,7 +334,7 @@ export default function KidsQuickDraw() {
           ? `تم بلوغ الحد الأقصى (100 رسمة)، فحُذفت أقدم رسمة: «${evictedTitles[0]}».`
           : null;
 
-      navigate(`/parent/kids/${childIdNum}/museum?drawing=${encodeURIComponent(record.id)}`, {
+      navigate(`${basePath}/${childIdNum}/museum?drawing=${encodeURIComponent(record.id)}`, {
         state: evictedNotice ? { evictedNotice } : undefined,
       });
     } catch (err: unknown) {
@@ -372,7 +372,7 @@ export default function KidsQuickDraw() {
         </h2>
         <button
           type="button"
-          onClick={() => navigate('/parent/kids')}
+          onClick={() => navigate(backToListPath)}
           className="min-h-[44px] px-4 rounded-xl bg-indigo-600 text-white text-xs font-bold inline-flex items-center gap-2"
         >
           <ArrowRight className="w-4 h-4" />
@@ -400,7 +400,7 @@ export default function KidsQuickDraw() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => navigate(`/parent/kids/${childIdNum}/museum`)}
+            onClick={() => navigate(`${basePath}/${childIdNum}/museum`)}
             className="min-h-[44px] px-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-xs font-bold inline-flex items-center gap-1.5"
           >
             <Frame className="w-4 h-4" />
@@ -408,7 +408,7 @@ export default function KidsQuickDraw() {
           </button>
           <button
             type="button"
-            onClick={() => navigate(`/parent/kids/${childIdNum}/materials`)}
+            onClick={() => navigate(`${basePath}/${childIdNum}/materials`)}
             className="min-h-[44px] px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold inline-flex items-center gap-1.5"
           >
             <ArrowRight className="w-4 h-4" />

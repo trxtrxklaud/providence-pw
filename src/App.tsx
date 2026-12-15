@@ -53,6 +53,7 @@ const KidsQuickDraw = lazy(() => import('./modules/kids/art/KidsQuickDraw'));
 const KidsMentalMathPage = lazy(() => import('./modules/kids/math/KidsMentalMathPage'));
 const KidsAdminContentsPage = lazy(() => import('./modules/kids/pages/KidsAdminContentsPage'));
 const KidsTeacherContentsPage = lazy(() => import('./modules/kids/pages/KidsTeacherContentsPage'));
+const KidsLayout = lazy(() => import('./components/KidsLayout'));
 
 // Teacher Pages
 const TeacherDashboardPage = lazy(() => import('./pages/teacher/TeacherDashboardPage'));
@@ -302,6 +303,36 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+        {/* Admin Kids Space */}
+        <Route
+          path="/admin/kids/:childId"
+          element={
+            <ProtectedRoute allowedRoles={['admin', 'super-admin']}>
+              <KidsLayout basePath="/admin/kids" />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="materials" element={<KidsMaterialsPage />} />
+          <Route path="museum" element={<KidsArtMuseumPage />} />
+          <Route path="draw" element={<KidsQuickDraw />} />
+          <Route path="math" element={<KidsMentalMathPage />} />
+        </Route>
+
+        {/* Teacher Kids Space */}
+        <Route
+          path="/teacher/kids/:childId"
+          element={
+            <ProtectedRoute allowedRoles={['teacher', 'teacher_female']}>
+              <KidsLayout basePath="/teacher/kids" />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="materials" element={<KidsMaterialsPage />} />
+          <Route path="museum" element={<KidsArtMuseumPage />} />
+          <Route path="draw" element={<KidsQuickDraw />} />
+          <Route path="math" element={<KidsMentalMathPage />} />
+        </Route>
 
         {/* Default */}
         <Route path="/" element={<Navigate to="/login" replace />} />
