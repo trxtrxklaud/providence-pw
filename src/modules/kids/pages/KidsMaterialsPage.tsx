@@ -3,7 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { parentAPI } from '../../../services/parentApi';
 import type { ExerciseItem } from '../../../services/parentApi';
 import { KIDS_ENABLED } from '../config';
-import { AlertCircle, BookOpen, ExternalLink, FileText, Gamepad2, HelpCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle, BookOpen, Calculator, ExternalLink, FileText, Frame, Gamepad2, HelpCircle, Paintbrush, RefreshCw } from 'lucide-react';
 
 // يسمح فقط بروابط http/https قبل عرضها كرابط قابل للنقر
 function isSafeUrl(raw?: string): boolean {
@@ -189,6 +189,42 @@ export default function KidsMaterialsPage() {
           >
             <BookOpen className="w-4 h-4" />
             القصص
+          </button>
+        </div>
+      </section>
+
+      <section className="bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-100 dark:border-slate-700 shadow-xs space-y-3">
+        <div className="flex items-center gap-2">
+          <Frame className="w-4 h-4 text-amber-500" />
+          <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">متحف الرسومات والحساب الذهني</h3>
+        </div>
+        <p className="text-xs text-slate-500 dark:text-slate-400 leading-5">
+          ارسم لوحاتك واحفظها في متحفك الخاص، وتدرّب على الحساب الذهني حسب المنهج التونسي دون الحاجة إلى إنترنت.
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <button
+            type="button"
+            onClick={() => childId && navigate(`/parent/kids/${childId}/museum`)}
+            className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
+          >
+            <Frame className="w-4 h-4" />
+            متحف رسوماتي
+          </button>
+          <button
+            type="button"
+            onClick={() => childId && navigate(`/parent/kids/${childId}/draw`)}
+            className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
+          >
+            <Paintbrush className="w-4 h-4" />
+            ارسم رسمة
+          </button>
+          <button
+            type="button"
+            onClick={() => childId && navigate(`/parent/kids/${childId}/math`)}
+            className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
+          >
+            <Calculator className="w-4 h-4" />
+            الحساب الذهني
           </button>
         </div>
       </section>

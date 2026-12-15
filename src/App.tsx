@@ -6,6 +6,7 @@ import { isBrowserOnline } from './lib/networkState';
 import { initOfflineSyncEngine, processSyncQueue } from './lib/offlineSyncQueue';
 import { LogoutWarningModal } from './components/ui/LogoutWarningModal';
 import { PwaUpdateManager } from './components/pwa/PwaUpdateManager';
+import { KidsErrorBoundary } from './modules/kids/components/KidsErrorBoundary';
 
 // Eager critical entry screen & role shells
 import Login from './screens/Login';
@@ -47,6 +48,9 @@ const KidsChildrenPage = lazy(() => import('./modules/kids/pages/KidsChildrenPag
 const KidsMaterialsPage = lazy(() => import('./modules/kids/pages/KidsMaterialsPage'));
 const KidsGamesPage = lazy(() => import('./modules/kids/pages/KidsGamesPage'));
 const KidsStoriesPage = lazy(() => import('./modules/kids/pages/KidsStoriesPage'));
+const KidsArtMuseumPage = lazy(() => import('./modules/kids/art/KidsArtMuseumPage'));
+const KidsQuickDraw = lazy(() => import('./modules/kids/art/KidsQuickDraw'));
+const KidsMentalMathPage = lazy(() => import('./modules/kids/math/KidsMentalMathPage'));
 const KidsAdminContentsPage = lazy(() => import('./modules/kids/pages/KidsAdminContentsPage'));
 const KidsTeacherContentsPage = lazy(() => import('./modules/kids/pages/KidsTeacherContentsPage'));
 
@@ -164,7 +168,8 @@ function App() {
     <BrowserRouter>
       <PwaUpdateManager />
       <LogoutWarningModal />
-      <Suspense fallback={<RouteFallback />}>
+      <KidsErrorBoundary>
+        <Suspense fallback={<RouteFallback />}>
         {showFirstOpenIntro && <Splash onComplete={completeFirstOpenIntro} />}
         <Routes>
         {/* Public */}
@@ -200,6 +205,9 @@ function App() {
           <Route path="kids/:childId/materials" element={<KidsMaterialsPage />} />
           <Route path="kids/:childId/games" element={<KidsGamesPage />} />
           <Route path="kids/:childId/stories" element={<KidsStoriesPage />} />
+          <Route path="kids/:childId/museum" element={<KidsArtMuseumPage />} />
+          <Route path="kids/:childId/draw" element={<KidsQuickDraw />} />
+          <Route path="kids/:childId/math" element={<KidsMentalMathPage />} />
           <Route path="school-files" element={<ParentSchoolFilesPage />} />
           <Route path="report-cards" element={<ParentReportCardsPage />} />
           <Route path="resources" element={<ResourcesPage />} />
@@ -299,7 +307,8 @@ function App() {
         <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
-      </Suspense>
+        </Suspense>
+      </KidsErrorBoundary>
     </BrowserRouter>
   );
 }
