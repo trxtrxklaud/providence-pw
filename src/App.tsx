@@ -5,7 +5,7 @@ import { initTheme, applyRoleTheme } from './lib/theme';
 import { isBrowserOnline } from './lib/networkState';
 import { initOfflineSyncEngine, processSyncQueue } from './lib/offlineSyncQueue';
 import { LogoutWarningModal } from './components/ui/LogoutWarningModal';
-import { PwaUpdateManager } from './components/pwa/PwaUpdateManager';
+import { PwaUpdatePrompt } from './components/PwaUpdatePrompt';
 import { KidsErrorBoundary } from './modules/kids/components/KidsErrorBoundary';
 
 // Eager critical entry screen & role shells
@@ -167,7 +167,7 @@ function App() {
 
   return (
     <BrowserRouter>
-      <PwaUpdateManager />
+      <PwaUpdatePrompt />
       <LogoutWarningModal />
       <KidsErrorBoundary>
         <Suspense fallback={<RouteFallback />}>
