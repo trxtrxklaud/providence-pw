@@ -1,8 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../store/useAuthStore';
 import { requestSafeLogout } from '../../lib/logoutGuard';
 import { parentAPI } from '../../services/parentApi';
+import {
+  APP_BUILD_ID,
+  applyPwaUpdate,
+  checkForPwaUpdateManually,
+  isPwaUpdateAvailable,
+  subscribePwaUpdate,
+} from '../../components/PwaUpdatePrompt';
 import {
   isPdfSoundEnabled,
   playPdfNotificationChime,
@@ -25,6 +32,7 @@ import {
   Globe,
   Volume2,
   VolumeX,
+  RefreshCw,
 } from 'lucide-react';
 
 export default function SettingsPage() {
@@ -51,6 +59,43 @@ export default function SettingsPage() {
   const [pdfSoundOn, setPdfSoundOn] = useState(() => isPdfSoundEnabled());
   const [paymentSoundOn, setPaymentSoundOn] = useState(() => isPaymentSoundEnabled());
   const [testingPaymentSound, setTestingPaymentSound] = useState(false);
+
+  const [updateCheckStatus, setUpdateCheckStatus] = useState<
+    'idle' | 'checking' | 'available' | 'latest' | 'error'
+  >(() => (isPwaUpdateAvailable() ? 'available' : 'idle'));
+  const [applyingUpdate, setApplyingUpdate] = useState(false);
+
+  useEffect(() => {
+    return subscribePwaUpdate(() => {
+      if (isPwaUpdateAvailable()) {
+        setUpdateCheckStatus('available');
+      }
+    });
+  }, []);
+
+  const handleCheckUpdates = async () => {
+    setUpdateCheckStatus('checking');
+    const result = await checkForPwaUpdateManually();
+    if (result === 'update-available') {
+      setUpdateCheckStatus('available');
+    } else if (result === 'up-to-date') {
+      setUpdateCheckStatus('latest');
+      window.setTimeout(() => {
+        setUpdateCheckStatus((prev) => (prev === 'latest' ? 'idle' : prev));
+      }, 4000);
+    } else {
+      setUpdateCheckStatus('error');
+    }
+  };
+
+  const handleApplyManualUpdate = async () => {
+    setApplyingUpdate(true);
+    try {
+      await applyPwaUpdate();
+    } finally {
+      setApplyingUpdate(false);
+    }
+  };
 
   const togglePdfSound = () => {
     const next = !pdfSoundOn;
@@ -426,7 +471,7 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        <div className="flex items-center justify-between py-2">
+        <div className="flex items-center justify-between py-2 border-b border-slate-100 dark:border-slate-700/60">
           <div className="flex items-center gap-2.5">
             <Globe className="w-5 h-5 text-teal-500" />
             <div>
@@ -439,6 +484,67 @@ export default function SettingsPage() {
             </div>
           </div>
           <span className="text-xs font-bold text-slate-400">افتراضي</span>
+        </div>
+
+        {/* تحديث التطبيق */}
+        <div className="pt-2 space-y-2.5" data-testid="settings-pwa-update-section">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <RefreshCw
+                className={`w-5 h-5 text-[#c42e75] dark:text-pink-400 shrink-0 ${
+                  updateCheckStatus === 'checking' || applyingUpdate ? 'animate-spin' : ''
+                }`}
+              />
+              <div className="min-w-0">
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-100 block">
+                  تحديث التطبيق
+                </span>
+                <span className="text-[11px] text-slate-400 font-mono block" dir="ltr">
+                  Build: {APP_BUILD_ID}
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => void handleCheckUpdates()}
+              disabled={updateCheckStatus === 'checking' || applyingUpdate}
+              data-testid="settings-check-updates-btn"
+              className="shrink-0 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+            >
+              {updateCheckStatus === 'checking' ? 'جارٍ التحقق...' : 'التحقق من التحديثات'}
+            </button>
+          </div>
+
+          {updateCheckStatus === 'available' && (
+            <div className="flex items-center justify-between gap-2 p-3 rounded-2xl bg-pink-50 dark:bg-pink-950/40 border border-pink-200 dark:border-pink-800/60">
+              <span className="text-xs font-bold text-[#c42e75] dark:text-pink-300">
+                يتوفر تحديث
+              </span>
+              <button
+                type="button"
+                onClick={() => void handleApplyManualUpdate()}
+                disabled={applyingUpdate}
+                className="px-3 py-1.5 rounded-xl bg-[#c42e75] hover:bg-[#a92463] text-white text-xs font-extrabold transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {applyingUpdate ? 'جارٍ التحديث...' : 'تحديث الآن'}
+              </button>
+            </div>
+          )}
+
+          {updateCheckStatus === 'latest' && (
+            <div className="p-2.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>أنت تستخدم أحدث نسخة</span>
+            </div>
+          )}
+
+          {updateCheckStatus === 'error' && (
+            <div className="p-2.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>تعذر التحقق. تحقق من الاتصال.</span>
+            </div>
+          )}
         </div>
       </div>
 
