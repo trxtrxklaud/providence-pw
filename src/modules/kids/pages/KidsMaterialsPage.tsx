@@ -3,7 +3,20 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { parentAPI } from '../../../services/parentApi';
 import type { ExerciseItem } from '../../../services/parentApi';
 import { KIDS_ENABLED } from '../config';
-import { AlertCircle, BookOpen, Calculator, ExternalLink, FileText, Frame, Gamepad2, HelpCircle, Paintbrush, RefreshCw } from 'lucide-react';
+import { useVerifiedKidsChild } from '../art/useVerifiedKidsChild';
+import {
+  AlertCircle,
+  ArrowRight,
+  BookOpen,
+  Calculator,
+  ExternalLink,
+  FileText,
+  Frame,
+  Gamepad2,
+  HelpCircle,
+  Paintbrush,
+  RefreshCw,
+} from 'lucide-react';
 
 // يسمح فقط بروابط http/https قبل عرضها كرابط قابل للنقر
 function isSafeUrl(raw?: string): boolean {
@@ -19,23 +32,31 @@ function isSafeUrl(raw?: string): boolean {
 export default function KidsMaterialsPage() {
   const { childId } = useParams();
   const navigate = useNavigate();
+  const {
+    loading: verifyLoading,
+    authorized,
+    error: accessError,
+    child,
+    mode,
+    basePath,
+    backToListPath,
+  } = useVerifiedKidsChild(childId);
+
   const [exercises, setExercises] = useState<ExerciseItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loadingExercises, setLoadingExercises] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!KIDS_ENABLED) {
-      setLoading(false);
-      return;
-    }
-    if (!childId) {
-      setLoading(false);
+    if (!KIDS_ENABLED || !childId) return;
+    // لا نستدعي parentAPI.getChildExercises إلا لدور ولي الأمر فقط
+    if (mode !== 'parent' || verifyLoading || !authorized) {
+      setLoadingExercises(false);
       return;
     }
 
     let cancelled = false;
-    setLoading(true);
+    setLoadingExercises(true);
 
     (async () => {
       try {
@@ -56,18 +77,20 @@ export default function KidsMaterialsPage() {
           }
         }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setLoadingExercises(false);
       }
     })();
 
-    return () => { cancelled = true; };
-  }, [childId]);
+    return () => {
+      cancelled = true;
+    };
+  }, [authorized, childId, mode, verifyLoading]);
 
   if (!KIDS_ENABLED) {
-    return <Navigate to="/parent" replace />;
+    return <Navigate to={mode === 'parent' ? '/parent' : backToListPath} replace />;
   }
 
-  if (loading) {
+  if (verifyLoading || (mode === 'parent' && loadingExercises)) {
     return (
       <div className="flex items-center justify-center min-h-[40vh]">
         <div className="w-8 h-8 rounded-full border-3 border-slate-200 border-t-indigo-600 animate-spin" />
@@ -75,7 +98,29 @@ export default function KidsMaterialsPage() {
     );
   }
 
-  if (error) {
+  if (!authorized) {
+    return (
+      <div
+        className="p-8 text-center bg-white dark:bg-slate-800 rounded-3xl border border-red-100 dark:border-red-900 shadow-xs space-y-4"
+        dir="rtl"
+      >
+        <AlertCircle className="w-12 h-12 text-red-400 mx-auto" />
+        <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+          {accessError ?? 'لا يمكنك الوصول إلى مساحة هذا الطفل'}
+        </h3>
+        <button
+          type="button"
+          onClick={() => navigate(backToListPath)}
+          className="min-h-[44px] px-4 rounded-xl bg-indigo-600 text-white text-xs font-bold inline-flex items-center gap-2"
+        >
+          <ArrowRight className="w-4 h-4" />
+          رجوع
+        </button>
+      </div>
+    );
+  }
+
+  if (mode === 'parent' && error) {
     return (
       <div className="p-8 text-center bg-white dark:bg-slate-800 rounded-3xl border border-red-100 dark:border-red-900 shadow-xs">
         <AlertCircle className="w-12 h-12 text-red-400 mx-auto mb-3" />
@@ -94,104 +139,114 @@ export default function KidsMaterialsPage() {
   return (
     <div className="space-y-5" dir="rtl" style={{ fontFamily: "'IBM Plex Sans Arabic', sans-serif" }}>
       <div>
-        <h2 className="text-lg font-black text-slate-900 dark:text-white">مواد الطفل</h2>
-        <p className="text-xs text-slate-500 dark:text-slate-400">التمارين والمواد التعليمية المتاحة للطفل</p>
+        <h2 className="text-lg font-black text-slate-900 dark:text-white">
+          مساحة الطفل {child?.name ? `— ${child.name}` : ''}
+        </h2>
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          {mode === 'parent'
+            ? 'التمارين والمواد التعليمية ومساحة الإبداع المتاحة للطفل'
+            : 'متحف الرسومات والرسم السريع والحساب الذهني للتلميذ'}
+        </p>
       </div>
 
-      <section className="bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-100 dark:border-slate-700 shadow-xs space-y-4">
-        <div className="flex items-center gap-2">
-          <FileText className="w-4 h-4 text-indigo-500" />
-          <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">التمارين</h3>
-        </div>
+      {mode === 'parent' ? (
+        <>
+          <section className="bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-100 dark:border-slate-700 shadow-xs space-y-4">
+            <div className="flex items-center gap-2">
+              <FileText className="w-4 h-4 text-indigo-500" />
+              <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">التمارين</h3>
+            </div>
 
-        {unavailable ? (
-          <div className="text-center py-6">
-            <p className="text-xs text-slate-500 dark:text-slate-400">التمارين غير متاحة حالياً</p>
-          </div>
-        ) : exercises.length === 0 ? (
-          <div className="text-center py-6">
-            <p className="text-xs text-slate-500 dark:text-slate-400">لا توجد تمارين مرسلة لهذا الطفل بعد</p>
-          </div>
-        ) : (
-          <div className="grid gap-3">
-            {exercises.map((exercise) => {
-              const dateLabel = exercise.created_at
-                ? new Date(exercise.created_at).toLocaleDateString('en-GB')
-                : '';
-              return (
-                <div key={exercise.id} className="border border-slate-100 dark:border-slate-700 rounded-2xl p-4 space-y-2">
-                  <div className="min-w-0">
-                    <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100 break-words">{exercise.title}</h4>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-                      <span className="px-2 py-0.5 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-300 rounded-full font-bold">
-                        {exercise.subject}
-                      </span>
-                      {dateLabel ? <span>{dateLabel}</span> : null}
+            {unavailable ? (
+              <div className="text-center py-6">
+                <p className="text-xs text-slate-500 dark:text-slate-400">التمارين غير متاحة حالياً</p>
+              </div>
+            ) : exercises.length === 0 ? (
+              <div className="text-center py-6">
+                <p className="text-xs text-slate-500 dark:text-slate-400">لا توجد تمارين مرسلة لهذا الطفل بعد</p>
+              </div>
+            ) : (
+              <div className="grid gap-3">
+                {exercises.map((exercise) => {
+                  const dateLabel = exercise.created_at
+                    ? new Date(exercise.created_at).toLocaleDateString('en-GB')
+                    : '';
+                  return (
+                    <div key={exercise.id} className="border border-slate-100 dark:border-slate-700 rounded-2xl p-4 space-y-2">
+                      <div className="min-w-0">
+                        <h4 className="text-xs font-bold text-slate-800 dark:text-slate-100 break-words">{exercise.title}</h4>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                          <span className="px-2 py-0.5 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-300 rounded-full font-bold">
+                            {exercise.subject}
+                          </span>
+                          {dateLabel ? <span>{dateLabel}</span> : null}
+                        </div>
+                      </div>
+                      {isSafeUrl(exercise.file_url) ? (
+                        <a
+                          href={exercise.file_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold rounded-xl transition-colors"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          فتح المادة
+                        </a>
+                      ) : null}
                     </div>
-                  </div>
-                  {isSafeUrl(exercise.file_url) ? (
-                    <a
-                      href={exercise.file_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold rounded-xl transition-colors"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5" />
-                      فتح المادة
-                    </a>
-                  ) : null}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
+                  );
+                })}
+              </div>
+            )}
+          </section>
 
-      <section className="bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-100 dark:border-slate-700 shadow-xs space-y-3">
-        <div className="flex items-center gap-2">
-          <BookOpen className="w-4 h-4 text-indigo-500" />
-          <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">المواد التعليمية</h3>
-        </div>
-        <p className="text-xs text-slate-500 dark:text-slate-400 leading-5">
-          المواد التعليمية متاحة من صفحة المصادر. يمكنك تصفحها والوصول إليها من هناك.
-        </p>
-        <button
-          type="button"
-          onClick={() => navigate('/parent/resources')}
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
-        >
-          <BookOpen className="w-4 h-4" />
-          الانتقال إلى المصادر
-        </button>
-      </section>
+          <section className="bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-100 dark:border-slate-700 shadow-xs space-y-3">
+            <div className="flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-indigo-500" />
+              <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">المواد التعليمية</h3>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-5">
+              المواد التعليمية متاحة من صفحة المصادر. يمكنك تصفحها والوصول إليها من هناك.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate('/parent/resources')}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
+            >
+              <BookOpen className="w-4 h-4" />
+              الانتقال إلى المصادر
+            </button>
+          </section>
 
-      <section className="bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-100 dark:border-slate-700 shadow-xs space-y-3">
-        <div className="flex items-center gap-2">
-          <HelpCircle className="w-4 h-4 text-indigo-500" />
-          <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">الألعاب والقصص</h3>
-        </div>
-        <p className="text-xs text-slate-500 dark:text-slate-400 leading-5">
-          ألعاب معرفية وقصص قصيرة مع أسئلة فهم حسب المستوى الدراسي للطفل.
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <button
-            type="button"
-            onClick={() => childId && navigate(`/parent/kids/${childId}/games`)}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
-          >
-            <Gamepad2 className="w-4 h-4" />
-            الألعاب
-          </button>
-          <button
-            type="button"
-            onClick={() => childId && navigate(`/parent/kids/${childId}/stories`)}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
-          >
-            <BookOpen className="w-4 h-4" />
-            القصص
-          </button>
-        </div>
-      </section>
+          <section className="bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-100 dark:border-slate-700 shadow-xs space-y-3">
+            <div className="flex items-center gap-2">
+              <HelpCircle className="w-4 h-4 text-indigo-500" />
+              <h3 className="text-sm font-extrabold text-slate-800 dark:text-slate-100">الألعاب والقصص</h3>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400 leading-5">
+              ألعاب معرفية وقصص قصيرة مع أسئلة فهم حسب المستوى الدراسي للطفل.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => childId && navigate(`/parent/kids/${childId}/games`)}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
+              >
+                <Gamepad2 className="w-4 h-4" />
+                الألعاب
+              </button>
+              <button
+                type="button"
+                onClick={() => childId && navigate(`/parent/kids/${childId}/stories`)}
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
+              >
+                <BookOpen className="w-4 h-4" />
+                القصص
+              </button>
+            </div>
+          </section>
+        </>
+      ) : null}
 
       <section className="bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-100 dark:border-slate-700 shadow-xs space-y-3">
         <div className="flex items-center gap-2">
@@ -204,7 +259,7 @@ export default function KidsMaterialsPage() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <button
             type="button"
-            onClick={() => childId && navigate(`/parent/kids/${childId}/museum`)}
+            onClick={() => childId && navigate(`${basePath}/${childId}/museum`)}
             className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
           >
             <Frame className="w-4 h-4" />
@@ -212,7 +267,7 @@ export default function KidsMaterialsPage() {
           </button>
           <button
             type="button"
-            onClick={() => childId && navigate(`/parent/kids/${childId}/draw`)}
+            onClick={() => childId && navigate(`${basePath}/${childId}/draw`)}
             className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
           >
             <Paintbrush className="w-4 h-4" />
@@ -220,7 +275,7 @@ export default function KidsMaterialsPage() {
           </button>
           <button
             type="button"
-            onClick={() => childId && navigate(`/parent/kids/${childId}/math`)}
+            onClick={() => childId && navigate(`${basePath}/${childId}/math`)}
             className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow-xs transition-colors"
           >
             <Calculator className="w-4 h-4" />

@@ -29,7 +29,7 @@ export default function KidsArtMuseumPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { loading, authorized, error, child, parentId, childIdNum } = useVerifiedKidsChild(childId);
+  const { loading, authorized, error, child, parentId, childIdNum, basePath, backToListPath } = useVerifiedKidsChild(childId);
 
   const [drawings, setDrawings] = useState<MuseumDrawingSummary[]>([]);
   const [listLoading, setListLoading] = useState(true);
@@ -86,7 +86,7 @@ export default function KidsArtMuseumPage() {
         </h2>
         <button
           type="button"
-          onClick={() => navigate('/parent/kids')}
+          onClick={() => navigate(backToListPath)}
           className="min-h-[44px] px-4 rounded-xl bg-indigo-600 text-white text-xs font-bold inline-flex items-center gap-2"
         >
           <ArrowRight className="w-4 h-4" />
@@ -115,7 +115,7 @@ export default function KidsArtMuseumPage() {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => navigate(`/parent/kids/${childIdNum}/draw`)}
+            onClick={() => navigate(`${basePath}/${childIdNum}/draw`)}
             data-testid="museum-new-drawing-btn"
             className="min-h-[44px] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xs"
           >
@@ -124,7 +124,7 @@ export default function KidsArtMuseumPage() {
           </button>
           <button
             type="button"
-            onClick={() => navigate(`/parent/kids/${childIdNum}/materials`)}
+            onClick={() => navigate(`${basePath}/${childIdNum}/materials`)}
             className="min-h-[44px] px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold inline-flex items-center gap-1.5"
           >
             <ArrowRight className="w-4 h-4" />
@@ -189,7 +189,7 @@ export default function KidsArtMuseumPage() {
           </div>
           <button
             type="button"
-            onClick={() => navigate(`/parent/kids/${childIdNum}/draw`)}
+            onClick={() => navigate(`${basePath}/${childIdNum}/draw`)}
             data-testid="museum-draw-now-btn"
             className="min-h-[44px] px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold inline-flex items-center gap-2"
           >

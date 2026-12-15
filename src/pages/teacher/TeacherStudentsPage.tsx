@@ -8,6 +8,7 @@ import {
   Camera,
 } from 'lucide-react';
 import SectionCaptureModal from '@/components/teacher/SectionCaptureModal';
+import ChildSpaceButton from '@/components/ChildSpaceButton';
 
 export default function TeacherStudentsPage() {
   const { user } = useAuthStore();
@@ -104,6 +105,14 @@ export default function TeacherStudentsPage() {
         </div>
       )}
 
+      {/* Unlinked teacher or no sections assigned notice */}
+      {!loading && sections.length === 0 && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-200">
+          حساب المعلم غير مربوط بسجل موظف، أو لا توجد أقسام مسندة لهذه السنة.
+          راجع الإدارة لتفعيل الحساب.
+        </div>
+      )}
+
       {/* Search Input */}
       <div className="relative">
         <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -133,14 +142,14 @@ export default function TeacherStudentsPage() {
           {filteredStudents.map((st, idx) => (
             <div
               key={st.enrollment_id}
-              className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-700/40 hover:bg-slate-100/80 transition-colors flex items-center justify-between"
+              className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-700/40 hover:bg-slate-100/80 transition-colors flex flex-wrap items-center justify-between gap-2"
             >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-slate-200 dark:bg-slate-600 flex items-center justify-center font-bold text-xs text-slate-700 dark:text-slate-200">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-slate-200 dark:bg-slate-600 flex items-center justify-center font-bold text-xs text-slate-700 dark:text-slate-200 shrink-0">
                   {idx + 1}
                 </div>
-                <div>
-                  <h4 className="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white">
+                <div className="min-w-0">
+                  <h4 className="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white truncate">
                     {st.name}
                   </h4>
                   <span className="text-[10px] text-slate-400">
@@ -149,17 +158,20 @@ export default function TeacherStudentsPage() {
                 </div>
               </div>
 
-              <span className="font-mono text-xs font-bold px-2.5 py-1 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-300">
-                {st.student_code}
-              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                <ChildSpaceButton childId={st.student_id} basePath="/teacher/kids" />
+                <span className="font-mono text-xs font-bold px-2.5 py-1 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-300">
+                  {st.student_code}
+                </span>
+              </div>
             </div>
           ))}
         </div>
-      ) : (
+      ) : sections.length > 0 ? (
         <div className="p-8 text-center bg-white dark:bg-slate-800 rounded-3xl border border-slate-200/80 text-slate-400 text-xs">
           لا يوجد تلاميذ يطابقون البحث في هذا القسم.
         </div>
-      )}
+      ) : null}
       {/* نافذة تصوير واجب / سبورة للقسم */}
       {selectedSection && (
         <SectionCaptureModal

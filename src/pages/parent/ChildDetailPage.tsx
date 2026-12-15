@@ -17,8 +17,10 @@ import {
   PhoneCall,
   CalendarCheck,
   Download,
+  Sparkles,
 } from 'lucide-react';
 import { exportToCSV } from '../../utils/exportUtils';
+import { KIDS_ENABLED } from '../../modules/kids/config';
 
 export default function ChildDetailPage() {
   const { childId } = useParams<{ childId: string }>();
@@ -190,7 +192,17 @@ export default function ChildDetailPage() {
           <span>كل الأبناء</span>
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {KIDS_ENABLED ? (
+            <button
+              type="button"
+              onClick={() => navigate(`/parent/kids/${child.id}/materials`)}
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer transition-all"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>مساحة الطفل</span>
+            </button>
+          ) : null}
           <button
             onClick={handleExport}
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer transition-all"
