@@ -142,3 +142,11 @@
 ### الرجوع (Rollback)
 1. الواجهة: إعادة مجلد النسخة الاحتياطية لـ `dist` أو إعادة `KIDS_ENABLED = false`.
 2. الخادم: `php artisan migrate:rollback --step=3` (عند الحاجة فقط وبموافقة صريحة؛ الجداول معزولة تماماً عن بقية النظام).
+
+## تحديث تعليمات النشر (تخزين الإعدادات والمسارات كاشياً)
+بعد أي نشر للخادم (Backend)، يجب تنفيذ:
+```bash
+php artisan config:cache
+php artisan route:cache
+```
+والتحقق أن `.env` لا يُقرأ أثناء الطلبات (`app()->configurationIsCached() === true` و`env('DB_DATABASE') === null`).
