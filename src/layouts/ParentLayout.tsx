@@ -21,6 +21,8 @@ import { BRAND } from '../brand';
 import { isDarkMode, setDarkMode } from '../lib/theme';
 import BackButton from '../components/layout/BackButton';
 import { OfflineBanner } from '../components/ui/OfflineBanner';
+import { ParentUpdateNotice } from '../components/ParentUpdateNotice';
+import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { RouteFallback } from '../App';
 import {
   Home,
@@ -32,6 +34,7 @@ import {
   Moon,
   Sun,
   ShieldCheck,
+  RefreshCw,
 } from 'lucide-react';
 
 export default function ParentLayout() {
@@ -42,6 +45,7 @@ export default function ParentLayout() {
 
   const [unreadCount, setUnreadCount] = useState(0);
   const [dark, setDark] = useState(() => isDarkMode());
+  const pullToRefresh = usePullToRefresh();
 
   useEffect(() => {
     parentAPI
@@ -134,7 +138,7 @@ export default function ParentLayout() {
 
   return (
     <div
-      className="min-h-screen school-doodle-bg text-slate-900 dark:text-slate-100 font-sans transition-colors duration-200"
+      className="min-h-screen school-doodle-bg text-slate-900 dark:text-slate-100 font-sans transition-colors duration-200 overscroll-y-contain"
       dir="rtl"
     >
       {/* Top Header (Charcoal Enaya AppBar) */}
@@ -203,8 +207,26 @@ export default function ParentLayout() {
 
       <OfflineBanner />
 
+      {/* Pull-to-refresh indicator (ParentLayout only) */}
+      {pullToRefresh.status !== 'idle' && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="pull-to-refresh-indicator"
+          className="max-w-4xl mx-auto px-4 pt-3 print:hidden"
+        >
+          <div className="flex items-center justify-center gap-2 rounded-2xl bg-white/95 dark:bg-slate-800/95 border border-[#c42e75]/30 py-2 px-4 shadow-sm text-xs font-bold text-[#c42e75] dark:text-pink-300">
+            <RefreshCw
+              className={`w-4 h-4 ${pullToRefresh.status === 'refreshing' ? 'animate-spin' : ''}`}
+            />
+            <span>{pullToRefresh.label}</span>
+          </div>
+        </div>
+      )}
+
       {/* Main Content Area */}
       <main className="max-w-4xl mx-auto px-4 py-5 pb-32">
+        <ParentUpdateNotice />
         <Suspense fallback={<RouteFallback />}>
           <Outlet />
         </Suspense>
