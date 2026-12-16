@@ -1,16 +1,26 @@
 /**
- * محرك الصوت البشري والمؤثرات التفاعلية (MP3 محلي مستخرج من فيديو «أنامل الاكتشاف»).
+ * محرك الصوت البشري الموحد ومنطق التدفق الزمني (Universal Audio-First Flow).
+ * - قناة صوتية واحدة فقط نشطة في كل لحظة (Max Active Voices = 1):
+ *   مستحيل تداخل قراءة السؤال مع تكتكة الساعة أو صوت النتيجة.
  * - لا يستخدم WebAudio oscillators ولا TTS روبوتي.
- * - يوقف كل صوت فوراً عند استدعاء stopAll() أو مغادرة الصفحة (cleanup on unmount).
- * - لا يشغّل أي صوت تلقائياً عند تحميل الصفحة.
+ * - التسلسل الإلزامي:
+ *   1) قراءة السؤال (المؤقت 25s مجمّد والتكتكة صامتة)
+ *   2) onended -> إشارة البدء (start_cue.mp3) -> انطلاق مؤقت 25s + تكتكة الساعة (loop)
+ *   3) عند الاختيار/الانتهاء -> stopAll() -> قراءة النتيجة -> جرس النجاح + تشجيع / أعد المحاولة
+ * - إيقاف فوري عند مغادرة الصفحة (cleanup on unmount).
  */
 
 export const QUIZ_AUDIO_BASE = '/audio/quiz';
+
+export const UNIVERSAL_TIMER_SECONDS = 25;
 
 export const QUIZ_SFX = {
   timerTick: `${QUIZ_AUDIO_BASE}/timer_tick_10s.mp3`,
   bellReveal: `${QUIZ_AUDIO_BASE}/bell_reveal.mp3`,
   countdown321: `${QUIZ_AUDIO_BASE}/countdown_321.mp3`,
+  startCue: `${QUIZ_AUDIO_BASE}/start_cue.mp3`,
+  mathInstruction: `${QUIZ_AUDIO_BASE}/math_instruction.mp3`,
+  mathResultReveal: `${QUIZ_AUDIO_BASE}/math_result_reveal.mp3`,
   tryAgain: `${QUIZ_AUDIO_BASE}/praise_try_again.mp3`,
 } as const;
 
@@ -36,16 +46,29 @@ export const MATH_RANDOM_PRAISE_POOL: ReadonlyArray<string> = [
   QUIZ_PRAISE.superheroes,
 ];
 
+export type AudioQuestionPhase = 'reading' | 'answering' | 'revealed';
+
+export interface StartAudioFirstOptions {
+  questionUrls: ReadonlyArray<string>;
+  onReadingStart?: () => void;
+  onQuestionEnded?: () => void;
+  onTimerStart: () => void;
+}
+
+export interface AnswerEvaluationOptions {
+  isCorrect: boolean;
+  resultVoiceUrl?: string;
+  praiseUrl?: string;
+  onComplete?: () => void;
+}
+
 export interface QuizAudioController {
-  playTimerTick: () => void;
-  stopTimerTick: () => void;
+  playTimerTickLoop: () => void;
   playClip: (url: string, onEnd?: () => void) => void;
   playSequence: (urls: ReadonlyArray<string>, onComplete?: () => void) => void;
-  playBellReveal: (onEnd?: () => void) => void;
-  playCountdown321: (onEnd?: () => void) => void;
-  playBellAndRandomPraise: () => string;
-  playTryAgain: () => void;
-  stopVoice: () => void;
+  startAudioFirstQuestion: (options: StartAudioFirstOptions) => void;
+  playAnswerEvaluation: (options: AnswerEvaluationOptions) => void;
+  pickRandomPraise: () => string;
   stopAll: () => void;
 }
 
@@ -54,6 +77,7 @@ function resetAudioElement(el: HTMLAudioElement | null): void {
   try {
     el.onended = null;
     el.onerror = null;
+    el.loop = false;
     el.pause();
     el.currentTime = 0;
   } catch {
@@ -75,72 +99,52 @@ function safePlay(el: HTMLAudioElement, onFail?: () => void): void {
 }
 
 export function createQuizAudioController(): QuizAudioController {
-  let timerEl: HTMLAudioElement | null = null;
-  let voiceEl: HTMLAudioElement | null = null;
+  // قناة صوتية واحدة فقط لضمان Max Active Voices = 1 في جميع الأوقات
+  let activeEl: HTMLAudioElement | null = null;
   let sequenceId = 0;
   let lastPraiseIdx = -1;
 
-  const stopTimerTick = () => {
-    resetAudioElement(timerEl);
-    timerEl = null;
-  };
-
-  const stopVoice = () => {
-    sequenceId += 1;
-    resetAudioElement(voiceEl);
-    voiceEl = null;
+  const stopActiveOnly = () => {
+    resetAudioElement(activeEl);
+    activeEl = null;
   };
 
   const stopAll = () => {
-    stopTimerTick();
-    stopVoice();
+    sequenceId += 1;
+    stopActiveOnly();
   };
 
-  const playTimerTick = () => {
-    stopTimerTick();
+  const pickRandomPraise = (): string => {
+    let idx = Math.floor(Math.random() * MATH_RANDOM_PRAISE_POOL.length);
+    if (idx === lastPraiseIdx && MATH_RANDOM_PRAISE_POOL.length > 1) {
+      idx = (idx + 1) % MATH_RANDOM_PRAISE_POOL.length;
+    }
+    lastPraiseIdx = idx;
+    return MATH_RANDOM_PRAISE_POOL[idx];
+  };
+
+  const playTimerTickLoop = () => {
+    stopAll();
     if (typeof Audio === 'undefined') return;
     const el = new Audio(QUIZ_SFX.timerTick);
     el.preload = 'auto';
+    el.loop = true;
     el.volume = 0.85;
-    timerEl = el;
+    activeEl = el;
     safePlay(el);
   };
 
-  const playClip = (url: string, onEnd?: () => void) => {
-    stopVoice();
-    if (typeof Audio === 'undefined') {
-      onEnd?.();
-      return;
-    }
-    const mySeq = sequenceId;
-    const el = new Audio(url);
-    el.preload = 'auto';
-    el.volume = 1.0;
-    voiceEl = el;
-    el.onended = () => {
-      if (sequenceId === mySeq) {
-        onEnd?.();
-      }
-    };
-    el.onerror = () => {
-      if (sequenceId === mySeq) {
-        onEnd?.();
-      }
-    };
-    safePlay(el, () => {
-      if (sequenceId === mySeq) {
-        onEnd?.();
-      }
-    });
-  };
-
-  const playSequence = (urls: ReadonlyArray<string>, onComplete?: () => void) => {
-    stopVoice();
+  const playSequenceInternal = (
+    mySeq: number,
+    urls: ReadonlyArray<string>,
+    onComplete?: () => void,
+  ) => {
     if (urls.length === 0 || typeof Audio === 'undefined') {
-      onComplete?.();
+      if (sequenceId === mySeq) {
+        onComplete?.();
+      }
       return;
     }
-    const mySeq = sequenceId;
 
     const runStep = (idx: number) => {
       if (sequenceId !== mySeq) return;
@@ -148,14 +152,18 @@ export function createQuizAudioController(): QuizAudioController {
         onComplete?.();
         return;
       }
+      stopActiveOnly();
       const el = new Audio(urls[idx]);
       el.preload = 'auto';
+      el.loop = false;
       el.volume = 1.0;
-      voiceEl = el;
+      activeEl = el;
+
+      let settled = false;
       const advance = () => {
-        if (sequenceId === mySeq) {
-          runStep(idx + 1);
-        }
+        if (settled || sequenceId !== mySeq) return;
+        settled = true;
+        runStep(idx + 1);
       };
       el.onended = advance;
       el.onerror = advance;
@@ -165,39 +173,73 @@ export function createQuizAudioController(): QuizAudioController {
     runStep(0);
   };
 
-  const playBellReveal = (onEnd?: () => void) => {
-    playClip(QUIZ_SFX.bellReveal, onEnd);
+  const playClip = (url: string, onEnd?: () => void) => {
+    stopAll();
+    const mySeq = sequenceId;
+    playSequenceInternal(mySeq, [url], onEnd);
   };
 
-  const playCountdown321 = (onEnd?: () => void) => {
-    playClip(QUIZ_SFX.countdown321, onEnd);
+  const playSequence = (urls: ReadonlyArray<string>, onComplete?: () => void) => {
+    stopAll();
+    const mySeq = sequenceId;
+    playSequenceInternal(mySeq, urls, onComplete);
   };
 
-  const playBellAndRandomPraise = (): string => {
-    let idx = Math.floor(Math.random() * MATH_RANDOM_PRAISE_POOL.length);
-    if (idx === lastPraiseIdx && MATH_RANDOM_PRAISE_POOL.length > 1) {
-      idx = (idx + 1) % MATH_RANDOM_PRAISE_POOL.length;
-    }
-    lastPraiseIdx = idx;
-    const praiseUrl = MATH_RANDOM_PRAISE_POOL[idx];
-    playSequence([QUIZ_SFX.bellReveal, praiseUrl]);
-    return praiseUrl;
+  const startAudioFirstQuestion = ({
+    questionUrls,
+    onReadingStart,
+    onQuestionEnded,
+    onTimerStart,
+  }: StartAudioFirstOptions) => {
+    stopAll();
+    const mySeq = sequenceId;
+    onReadingStart?.();
+
+    // المرحلة 1: قراءة السؤال والتعليمة (التكتكة صامتة والمؤقت مجمّد عند 25)
+    playSequenceInternal(mySeq, questionUrls, () => {
+      if (sequenceId !== mySeq) return;
+      onQuestionEnded?.();
+
+      // المرحلة 2: إشارة البدء السريعة ثم انطلاق مؤقت 25 ثانية + التكتكة (loop)
+      playSequenceInternal(mySeq, [QUIZ_SFX.startCue], () => {
+        if (sequenceId !== mySeq) return;
+        onTimerStart();
+        // تشغيل التكتكة في نفس السلسلة بدون إبطالها
+        stopActiveOnly();
+        if (typeof Audio !== 'undefined') {
+          const tickEl = new Audio(QUIZ_SFX.timerTick);
+          tickEl.preload = 'auto';
+          tickEl.loop = true;
+          tickEl.volume = 0.85;
+          activeEl = tickEl;
+          safePlay(tickEl);
+        }
+      });
+    });
   };
 
-  const playTryAgain = () => {
-    playClip(QUIZ_SFX.tryAgain);
+  const playAnswerEvaluation = ({
+    isCorrect,
+    resultVoiceUrl = QUIZ_SFX.mathResultReveal,
+    praiseUrl,
+    onComplete,
+  }: AnswerEvaluationOptions) => {
+    // المرحلة 3: إيقاف التكتكة فوراً ثم قراءة النتيجة ثم الجرس+التشجيع أو أعد المحاولة
+    stopAll();
+    const mySeq = sequenceId;
+    const chain = isCorrect
+      ? [resultVoiceUrl, QUIZ_SFX.bellReveal, praiseUrl ?? pickRandomPraise()]
+      : [resultVoiceUrl, QUIZ_SFX.tryAgain];
+    playSequenceInternal(mySeq, chain, onComplete);
   };
 
   return {
-    playTimerTick,
-    stopTimerTick,
+    playTimerTickLoop,
     playClip,
     playSequence,
-    playBellReveal,
-    playCountdown321,
-    playBellAndRandomPraise,
-    playTryAgain,
-    stopVoice,
+    startAudioFirstQuestion,
+    playAnswerEvaluation,
+    pickRandomPraise,
     stopAll,
   };
 }

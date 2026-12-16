@@ -39,6 +39,13 @@ export function KidsMathResult({
       <CheckCircle2 className="w-14 h-14 text-emerald-500 mx-auto" />
 
       <div className="space-y-1.5">
+        <p
+          dir="ltr"
+          data-testid="kids-math-final-ratio"
+          className="text-3xl font-black text-indigo-700 dark:text-indigo-300"
+        >
+          {correctCount} / {totalQuestions}
+        </p>
         <h3 className="text-xl font-black text-slate-900 dark:text-white">
           أجبت بشكل صحيح عن {correctCount} من {totalQuestions}
         </h3>

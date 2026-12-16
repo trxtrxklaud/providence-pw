@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
-import { Check, Clock, Delete, Volume2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Check, Delete, Sparkles, Volume2 } from 'lucide-react';
 import {
   createQuizAudioController,
   QUIZ_PRAISE,
+  QUIZ_SFX,
+  UNIVERSAL_TIMER_SECONDS,
+  type AudioQuestionPhase,
   type QuizAudioController,
 } from '../../../features/holiday-book/utils/quizAudio';
 import type { MathQuestion } from './mathCurriculum';
-
-const QUESTION_TIMER_SECONDS = 10;
 
 interface KidsMathSessionProps {
   questions: MathQuestion[];
@@ -16,6 +17,7 @@ interface KidsMathSessionProps {
 }
 
 const KEYPAD_DIGITS: ReadonlyArray<string> = ['1', '2', '3', '4', '5', '6', '7', '8', '9'];
+const CONFETTI_PIECES = ['🎉', '⭐', '🌟', '✨', '🎈', '🎊', '🏆', '💫'];
 
 function isAnswerMatching(question: MathQuestion, rawInput: string): boolean {
   const trimmed = rawInput.trim();
@@ -36,7 +38,9 @@ export function KidsMathSession({
   const [index, setIndex] = useState<number>(0);
   const [input, setInput] = useState<string>('');
   const [correctCount, setCorrectCount] = useState<number>(0);
-  const [timeLeft, setTimeLeft] = useState<number>(QUESTION_TIMER_SECONDS);
+  const [audioPhase, setAudioPhase] = useState<AudioQuestionPhase>('reading');
+  const [timeLeft, setTimeLeft] = useState<number>(UNIVERSAL_TIMER_SECONDS);
+  const [showConfetti, setShowConfetti] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<{
     status: 'correct' | 'wrong';
     message: string;
@@ -47,41 +51,80 @@ export function KidsMathSession({
     audioRef.current = createQuizAudioController();
   }
 
-  // إيقاف فوري لكل الأصوات عند مغادرة الصفحة (cleanup on unmount)
-  useEffect(() => {
-    return () => {
-      audioRef.current?.stopAll();
-    };
+  const intervalRef = useRef<number | null>(null);
+
+  const clearTimer = useCallback(() => {
+    if (intervalRef.current !== null) {
+      window.clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
   }, []);
 
-  // مؤقت 10 ثوانٍ تفاعلي مع تكتكة الساعة لكل سؤال (يبدأ فقط بعد ضغط «ابدأ 10 أسئلة»)
+  // إيقاف فوري لكل الأصوات والمؤقت عند مغادرة الصفحة (cleanup on unmount)
   useEffect(() => {
-    if (feedback) {
-      audioRef.current?.stopTimerTick();
+    return () => {
+      clearTimer();
+      audioRef.current?.stopAll();
+    };
+  }, [clearTimer]);
+
+  const current = questions[index];
+
+  // المرحلة 1 -> المرحلة 2 (التسلسل الإلزامي: قراءة السؤال والمؤقت 25s مجمّد -> onended -> إشارة بدء -> مؤقت 25s + تكتكة)
+  useEffect(() => {
+    if (!current || feedback) {
+      clearTimer();
       return undefined;
     }
 
-    setTimeLeft(QUESTION_TIMER_SECONDS);
-    audioRef.current?.playTimerTick();
+    clearTimer();
+    setAudioPhase('reading');
+    setTimeLeft(UNIVERSAL_TIMER_SECONDS);
+    setShowConfetti(false);
 
-    const intervalId = window.setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(intervalId);
-          audioRef.current?.stopTimerTick();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    let cancelled = false;
+
+    audioRef.current?.startAudioFirstQuestion({
+      questionUrls: [QUIZ_SFX.mathInstruction],
+      onReadingStart: () => {
+        if (cancelled) return;
+        setAudioPhase('reading');
+        setTimeLeft(UNIVERSAL_TIMER_SECONDS);
+      },
+      onTimerStart: () => {
+        if (cancelled) return;
+        setAudioPhase('answering');
+        setTimeLeft(UNIVERSAL_TIMER_SECONDS);
+        clearTimer();
+        intervalRef.current = window.setInterval(() => {
+          setTimeLeft((prev) => {
+            if (prev <= 1) {
+              clearTimer();
+              setAudioPhase('revealed');
+              onAnswerRecorded(false);
+              audioRef.current?.playAnswerEvaluation({
+                isCorrect: false,
+                resultVoiceUrl: QUIZ_SFX.mathResultReveal,
+              });
+              setFeedback({
+                status: 'wrong',
+                message: `انتهى الوقت! أعد المحاولة يا بطل — النتيجة هي ${current.expectedAnswer} (${current.explanation})`,
+              });
+              return 0;
+            }
+            return prev - 1;
+          });
+        }, 1000);
+      },
+    });
 
     return () => {
-      window.clearInterval(intervalId);
-      audioRef.current?.stopTimerTick();
+      cancelled = true;
+      clearTimer();
+      audioRef.current?.stopAll();
     };
-  }, [index, feedback]);
+  }, [index, current, clearTimer]);
 
-  const current = questions[index];
   if (!current) return null;
 
   const progressPercent = Math.round(((index + (feedback ? 1 : 0)) / questions.length) * 100);
@@ -103,28 +146,31 @@ export function KidsMathSession({
     const answerValue = directValue ?? input;
     if (!answerValue.trim()) return;
 
-    audioRef.current?.stopTimerTick();
+    // المرحلة 3: إيقاف السؤال والتكتكة فوراً + قراءة النتيجة + تشجيع/أعد المحاولة
+    clearTimer();
+    setAudioPhase('revealed');
 
     const ok = isAnswerMatching(current, answerValue);
     const nextCorrect = correctCount + (ok ? 1 : 0);
     setCorrectCount(nextCorrect);
     onAnswerRecorded(ok);
 
-    if (ok) {
-      audioRef.current?.playBellAndRandomPraise();
-    } else {
-      audioRef.current?.playTryAgain();
-    }
+    setShowConfetti(ok);
+    audioRef.current?.playAnswerEvaluation({
+      isCorrect: ok,
+      resultVoiceUrl: QUIZ_SFX.mathResultReveal,
+    });
 
     setFeedback({
       status: ok ? 'correct' : 'wrong',
       message: ok
-        ? `أحسنت! ${current.explanation}`
-        : `محاولة طيبة! الإجابة الصحيحة: ${current.expectedAnswer} (${current.explanation})`,
+        ? `أحسنت يا بطل! النتيجة هي ${current.expectedAnswer} (${current.explanation})`
+        : `أعد المحاولة يا بطل! النتيجة هي ${current.expectedAnswer} (${current.explanation})`,
     });
   };
 
   const handleNext = () => {
+    clearTimer();
     audioRef.current?.stopAll();
     if (index + 1 >= questions.length) {
       if (correctCount * 2 >= questions.length) {
@@ -136,47 +182,116 @@ export function KidsMathSession({
     setIndex((i) => i + 1);
     setInput('');
     setFeedback(null);
+    setShowConfetti(false);
   };
+
+  const timerRadius = 22;
+  const timerCircumference = 2 * Math.PI * timerRadius;
+  const timerDashOffset = timerCircumference * (1 - timeLeft / UNIVERSAL_TIMER_SECONDS);
 
   return (
     <div className="space-y-4" dir="rtl" data-testid="kids-math-session">
-      {/* شريط التقدم والمؤقت التفاعلي 10 ثوانٍ */}
-      <div className="bg-white dark:bg-slate-800 rounded-2xl p-3 border border-slate-200 dark:border-slate-700 space-y-2">
+      {/* شريط التقدم والمؤقت الدائري 25 ثانية */}
+      <div className="bg-white dark:bg-slate-800 rounded-2xl p-3 border border-slate-200 dark:border-slate-700 space-y-2.5">
         <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-slate-700 dark:text-slate-200">
-          <span data-testid="kids-math-progress-label" dir="ltr">
-            {index + 1} / {questions.length}
-          </span>
-          <span
-            data-testid="math-timer-10s"
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-black text-xs transition-colors ${
-              timeLeft <= 3 && !feedback
-                ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 animate-pulse'
-                : 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
-            }`}
+          <div className="space-y-1">
+            <span data-testid="kids-math-progress-label" dir="ltr" className="inline-block px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200">
+              {index + 1} / {questions.length}
+            </span>
+            <div data-testid="kids-math-score-ratio" dir="ltr" className="text-[11px] text-emerald-700 dark:text-emerald-300">
+              النتيجة: {correctCount} / {questions.length}
+            </div>
+          </div>
+
+          {audioPhase === 'reading' ? (
+            <span
+              data-testid="audio-phase-listening"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-200 text-xs font-black animate-pulse"
+            >
+              <Volume2 className="w-4 h-4 shrink-0" />
+              <span>استمع إلى السؤال</span>
+            </span>
+          ) : audioPhase === 'answering' ? (
+            <span
+              data-testid="audio-phase-answering"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200 text-xs font-black"
+            >
+              <span>ابدأ التفكير!</span>
+            </span>
+          ) : null}
+
+          {/* المؤقت الدائري 25 ثانية (مجمّد أثناء القراءة) */}
+          <div
+            data-testid="math-timer-25s"
+            data-phase={audioPhase}
+            className="relative w-14 h-14 flex items-center justify-center shrink-0"
+            aria-label={`الوقت المتبقي ${timeLeft} ثانية`}
           >
-            <Clock className="w-3.5 h-3.5 shrink-0" />
-            <span dir="ltr">{timeLeft}s</span>
-            <Volume2 className="w-3.5 h-3.5 shrink-0 opacity-80" />
-          </span>
-          <span data-testid="kids-math-score-ratio" dir="ltr" className="text-emerald-700 dark:text-emerald-300">
-            {correctCount} / {questions.length}
-          </span>
+            <svg className="w-14 h-14 -rotate-90" viewBox="0 0 56 56">
+              <circle
+                cx="28"
+                cy="28"
+                r={timerRadius}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="4.5"
+                className="text-slate-200 dark:text-slate-700"
+              />
+              <circle
+                cx="28"
+                cy="28"
+                r={timerRadius}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="4.5"
+                strokeLinecap="round"
+                strokeDasharray={timerCircumference}
+                strokeDashoffset={timerDashOffset}
+                className={
+                  audioPhase === 'reading'
+                    ? 'text-violet-400'
+                    : timeLeft <= 5 && !feedback
+                      ? 'text-rose-500 transition-all duration-500'
+                      : 'text-indigo-600 transition-all duration-500'
+                }
+              />
+            </svg>
+            <span
+              dir="ltr"
+              data-testid="math-timer-value"
+              className={`absolute text-sm font-black ${
+                timeLeft <= 5 && audioPhase === 'answering'
+                  ? 'text-rose-600 animate-pulse'
+                  : 'text-slate-900 dark:text-white'
+              }`}
+            >
+              {timeLeft}
+            </span>
+          </div>
         </div>
+
         <div className="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
           <div
             className="h-full bg-indigo-600 rounded-full transition-all duration-300"
             style={{ width: `${progressPercent}%` }}
           />
         </div>
-        {timeLeft === 0 && !feedback ? (
-          <p className="text-[11px] font-bold text-amber-700 dark:text-amber-300 text-center">
-            انتهى مؤقت الـ 10 ثوانٍ — يمكنك إكمال الإجابة بهدوء!
-          </p>
-        ) : null}
       </div>
 
       {/* السؤال الكبير في الوسط */}
       <div className="bg-white dark:bg-slate-800 rounded-3xl p-6 sm:p-8 border border-slate-200 dark:border-slate-700 shadow-xs text-center space-y-4">
+        {showConfetti ? (
+          <div
+            data-testid="math-confetti"
+            aria-hidden="true"
+            className="pointer-events-none flex items-center justify-around text-2xl animate-bounce"
+          >
+            {CONFETTI_PIECES.map((piece, idx) => (
+              <span key={idx}>{piece}</span>
+            ))}
+          </div>
+        ) : null}
+
         <p
           data-testid="kids-math-prompt"
           className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white leading-relaxed"
@@ -199,13 +314,14 @@ export function KidsMathSession({
           <div
             role="status"
             data-testid="kids-math-feedback"
-            className={`rounded-2xl p-3 text-sm font-bold border ${
+            className={`rounded-2xl p-3 text-sm font-bold border flex items-center justify-center gap-1.5 ${
               feedback.status === 'correct'
                 ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
                 : 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200'
             }`}
           >
-            {feedback.message}
+            {feedback.status === 'correct' ? <Sparkles className="w-4 h-4 shrink-0 text-emerald-600" /> : null}
+            <span>{feedback.message}</span>
           </div>
         ) : null}
       </div>
@@ -216,7 +332,7 @@ export function KidsMathSession({
           type="button"
           onClick={handleNext}
           data-testid="kids-math-next-btn"
-          className="w-full min-h-[52px] rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-black shadow-xs"
+          className="w-full min-h-[52px] rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-black shadow-xs cursor-pointer"
         >
           {index + 1 >= questions.length ? 'عرض النتيجة' : 'السؤال التالي'}
         </button>
@@ -228,7 +344,7 @@ export function KidsMathSession({
               type="button"
               onClick={() => handleConfirm(sym)}
               data-testid={`kids-math-cmp-${sym}`}
-              className="min-h-[60px] rounded-2xl bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:border-indigo-500 text-2xl font-black text-slate-900 dark:text-white shadow-xs"
+              className="min-h-[60px] rounded-2xl bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:border-indigo-500 text-2xl font-black text-slate-900 dark:text-white shadow-xs cursor-pointer"
             >
               {sym}
             </button>
@@ -243,7 +359,7 @@ export function KidsMathSession({
                 type="button"
                 onClick={() => appendChar(digit)}
                 data-testid={`kids-math-key-${digit}`}
-                className="min-h-[54px] rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 text-xl font-black text-slate-900 dark:text-white shadow-xs"
+                className="min-h-[54px] rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 text-xl font-black text-slate-900 dark:text-white shadow-xs cursor-pointer"
               >
                 {digit}
               </button>
@@ -254,7 +370,7 @@ export function KidsMathSession({
                 type="button"
                 onClick={() => appendChar('.')}
                 data-testid="kids-math-key-dot"
-                className="min-h-[54px] rounded-2xl bg-slate-100 dark:bg-slate-700 text-xl font-black text-slate-900 dark:text-white"
+                className="min-h-[54px] rounded-2xl bg-slate-100 dark:bg-slate-700 text-xl font-black text-slate-900 dark:text-white cursor-pointer"
               >
                 .
               </button>
@@ -266,7 +382,7 @@ export function KidsMathSession({
               type="button"
               onClick={() => appendChar('0')}
               data-testid="kids-math-key-0"
-              className="min-h-[54px] rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 text-xl font-black text-slate-900 dark:text-white shadow-xs"
+              className="min-h-[54px] rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 text-xl font-black text-slate-900 dark:text-white shadow-xs cursor-pointer"
             >
               0
             </button>
@@ -276,7 +392,7 @@ export function KidsMathSession({
               onClick={handleBackspace}
               aria-label="مسح رقم"
               data-testid="kids-math-key-back"
-              className="min-h-[54px] rounded-2xl bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100 flex items-center justify-center"
+              className="min-h-[54px] rounded-2xl bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100 flex items-center justify-center cursor-pointer"
             >
               <Delete className="w-5 h-5" />
             </button>
@@ -287,7 +403,7 @@ export function KidsMathSession({
             onClick={() => handleConfirm()}
             disabled={!input.trim()}
             data-testid="kids-math-confirm-btn"
-            className="w-full min-h-[52px] rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-sm font-black inline-flex items-center justify-center gap-2 shadow-xs"
+            className="w-full min-h-[52px] rounded-2xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white text-sm font-black inline-flex items-center justify-center gap-2 shadow-xs cursor-pointer"
             dir="rtl"
           >
             <Check className="w-5 h-5" />
