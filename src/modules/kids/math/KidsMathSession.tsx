@@ -1,6 +1,13 @@
-import { useState } from 'react';
-import { Check, Delete } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, Clock, Delete, Volume2 } from 'lucide-react';
+import {
+  createQuizAudioController,
+  QUIZ_PRAISE,
+  type QuizAudioController,
+} from '../../../features/holiday-book/utils/quizAudio';
 import type { MathQuestion } from './mathCurriculum';
+
+const QUESTION_TIMER_SECONDS = 10;
 
 interface KidsMathSessionProps {
   questions: MathQuestion[];
@@ -29,10 +36,50 @@ export function KidsMathSession({
   const [index, setIndex] = useState<number>(0);
   const [input, setInput] = useState<string>('');
   const [correctCount, setCorrectCount] = useState<number>(0);
+  const [timeLeft, setTimeLeft] = useState<number>(QUESTION_TIMER_SECONDS);
   const [feedback, setFeedback] = useState<{
     status: 'correct' | 'wrong';
     message: string;
   } | null>(null);
+
+  const audioRef = useRef<QuizAudioController | null>(null);
+  if (!audioRef.current) {
+    audioRef.current = createQuizAudioController();
+  }
+
+  // إيقاف فوري لكل الأصوات عند مغادرة الصفحة (cleanup on unmount)
+  useEffect(() => {
+    return () => {
+      audioRef.current?.stopAll();
+    };
+  }, []);
+
+  // مؤقت 10 ثوانٍ تفاعلي مع تكتكة الساعة لكل سؤال (يبدأ فقط بعد ضغط «ابدأ 10 أسئلة»)
+  useEffect(() => {
+    if (feedback) {
+      audioRef.current?.stopTimerTick();
+      return undefined;
+    }
+
+    setTimeLeft(QUESTION_TIMER_SECONDS);
+    audioRef.current?.playTimerTick();
+
+    const intervalId = window.setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(intervalId);
+          audioRef.current?.stopTimerTick();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => {
+      window.clearInterval(intervalId);
+      audioRef.current?.stopTimerTick();
+    };
+  }, [index, feedback]);
 
   const current = questions[index];
   if (!current) return null;
@@ -56,10 +103,18 @@ export function KidsMathSession({
     const answerValue = directValue ?? input;
     if (!answerValue.trim()) return;
 
+    audioRef.current?.stopTimerTick();
+
     const ok = isAnswerMatching(current, answerValue);
     const nextCorrect = correctCount + (ok ? 1 : 0);
     setCorrectCount(nextCorrect);
     onAnswerRecorded(ok);
+
+    if (ok) {
+      audioRef.current?.playBellAndRandomPraise();
+    } else {
+      audioRef.current?.playTryAgain();
+    }
 
     setFeedback({
       status: ok ? 'correct' : 'wrong',
@@ -70,7 +125,11 @@ export function KidsMathSession({
   };
 
   const handleNext = () => {
+    audioRef.current?.stopAll();
     if (index + 1 >= questions.length) {
+      if (correctCount * 2 >= questions.length) {
+        audioRef.current?.playClip(QUIZ_PRAISE.superheroes);
+      }
       onComplete(correctCount);
       return;
     }
@@ -81,13 +140,27 @@ export function KidsMathSession({
 
   return (
     <div className="space-y-4" dir="rtl" data-testid="kids-math-session">
-      {/* شريط التقدم 1 من 10 */}
+      {/* شريط التقدم والمؤقت التفاعلي 10 ثوانٍ */}
       <div className="bg-white dark:bg-slate-800 rounded-2xl p-3 border border-slate-200 dark:border-slate-700 space-y-2">
-        <div className="flex items-center justify-between text-xs font-extrabold text-slate-700 dark:text-slate-200">
-          <span data-testid="kids-math-progress-label">
-            السؤال {index + 1} من {questions.length}
+        <div className="flex items-center justify-between gap-2 text-xs font-extrabold text-slate-700 dark:text-slate-200">
+          <span data-testid="kids-math-progress-label" dir="ltr">
+            {index + 1} / {questions.length}
           </span>
-          <span>بلا مؤقت — خذ وقتك</span>
+          <span
+            data-testid="math-timer-10s"
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-black text-xs transition-colors ${
+              timeLeft <= 3 && !feedback
+                ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 animate-pulse'
+                : 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+            }`}
+          >
+            <Clock className="w-3.5 h-3.5 shrink-0" />
+            <span dir="ltr">{timeLeft}s</span>
+            <Volume2 className="w-3.5 h-3.5 shrink-0 opacity-80" />
+          </span>
+          <span data-testid="kids-math-score-ratio" dir="ltr" className="text-emerald-700 dark:text-emerald-300">
+            {correctCount} / {questions.length}
+          </span>
         </div>
         <div className="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-700 overflow-hidden">
           <div
@@ -95,6 +168,11 @@ export function KidsMathSession({
             style={{ width: `${progressPercent}%` }}
           />
         </div>
+        {timeLeft === 0 && !feedback ? (
+          <p className="text-[11px] font-bold text-amber-700 dark:text-amber-300 text-center">
+            انتهى مؤقت الـ 10 ثوانٍ — يمكنك إكمال الإجابة بهدوء!
+          </p>
+        ) : null}
       </div>
 
       {/* السؤال الكبير في الوسط */}

@@ -58,6 +58,7 @@ const HolidayBookPage = lazy(() => import('./features/holiday-book/pages/Holiday
 const FirstYearGamesPage = lazy(() => import('./features/holiday-book/pages/FirstYearGamesPage'));
 const AnthemPage = lazy(() => import('./features/holiday-book/pages/AnthemPage'));
 const AnimalSoundsPage = lazy(() => import('./features/holiday-book/pages/AnimalSoundsPage'));
+const SmartKidsQuizPage = lazy(() => import('./features/holiday-book/pages/SmartKidsQuizPage'));
 
 // Teacher Pages
 const TeacherDashboardPage = lazy(() => import('./pages/teacher/TeacherDashboardPage'));
@@ -218,6 +219,7 @@ function App() {
           <Route path="kids/:childId/first-year-games" element={<FirstYearGamesPage />} />
           <Route path="kids/:childId/anthem" element={<AnthemPage />} />
           <Route path="kids/:childId/animals" element={<AnimalSoundsPage />} />
+          <Route path="kids/:childId/quiz" element={<SmartKidsQuizPage />} />
           <Route path="school-files" element={<ParentSchoolFilesPage />} />
           <Route path="report-cards" element={<ParentReportCardsPage />} />
           <Route path="resources" element={<ResourcesPage />} />
@@ -338,6 +340,7 @@ function App() {
           <Route path="first-year-games" element={<FirstYearGamesPage />} />
           <Route path="anthem" element={<AnthemPage />} />
           <Route path="animals" element={<AnimalSoundsPage />} />
+          <Route path="quiz" element={<SmartKidsQuizPage />} />
         </Route>
 
         {/* Teacher Kids Space */}
@@ -357,6 +360,7 @@ function App() {
           <Route path="first-year-games" element={<FirstYearGamesPage />} />
           <Route path="anthem" element={<AnthemPage />} />
           <Route path="animals" element={<AnimalSoundsPage />} />
+          <Route path="quiz" element={<SmartKidsQuizPage />} />
         </Route>
 
         {/* Default */}
