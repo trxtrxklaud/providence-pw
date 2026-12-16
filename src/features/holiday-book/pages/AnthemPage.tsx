@@ -1,6 +1,15 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowRight, ChevronDown, ChevronUp, Flag, Lock, Square, Volume2 } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronDown,
+  ChevronUp,
+  Flag,
+  Lock,
+  Pause,
+  Play,
+  RotateCcw,
+} from 'lucide-react';
 import { useVerifiedKidsChild } from '../../../modules/kids/art/useVerifiedKidsChild';
 import {
   ANTHEM_FULL_SECTIONS,
@@ -9,21 +18,81 @@ import {
   TUNISIA_ANTHEM_NAME,
   TUNISIA_ANTHEM_TITLE,
 } from '../data/anthem';
-import { useArabicSpeech } from '../hooks/useArabicSpeech';
+import { formatLatinTime } from '../utils/latinDigits';
+
+const ANTHEM_AUDIO_SRC = '/audio/anthem/anthem.mp3';
 
 export default function AnthemPage() {
   const { childId } = useParams<{ childId: string }>();
   const navigate = useNavigate();
   const childScope = useVerifiedKidsChild(childId);
-  const tts = useArabicSpeech();
 
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [audioError, setAudioError] = useState<string | null>(null);
   const [showFull, setShowFull] = useState(false);
 
+  // Stop audio immediately on unmount
   useEffect(() => {
+    const audio = audioRef.current;
     return () => {
-      tts.stop();
+      if (audio) {
+        audio.pause();
+        audio.currentTime = 0;
+      }
     };
-  }, [tts.stop]);
+  }, []);
+
+  const stopAudio = () => {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+    setIsPlaying(false);
+    setCurrentTime(0);
+  };
+
+  const togglePlay = async () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    setAudioError(null);
+    if (isPlaying) {
+      audio.pause();
+      setIsPlaying(false);
+      return;
+    }
+    try {
+      await audio.play();
+      setIsPlaying(true);
+    } catch {
+      setIsPlaying(false);
+      setAudioError('تعذّر تشغيل صوت النشيد. تحقق من الصوت وحاول مرة أخرى.');
+    }
+  };
+
+  const handleRestart = async () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    setAudioError(null);
+    audio.currentTime = 0;
+    setCurrentTime(0);
+    try {
+      await audio.play();
+      setIsPlaying(true);
+    } catch {
+      setIsPlaying(false);
+    }
+  };
+
+  const handleSeek = (nextSec: number) => {
+    const audio = audioRef.current;
+    if (!audio || !Number.isFinite(nextSec)) return;
+    audio.currentTime = nextSec;
+    setCurrentTime(nextSec);
+  };
 
   if (childScope.loading) {
     return (
@@ -60,17 +129,31 @@ export default function AnthemPage() {
     );
   }
 
-  const allMainLines = ANTHEM_MAIN_SECTIONS.flatMap((s) => s.lines);
+  const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 0;
+  const progressPct = safeDuration > 0 ? Math.min(100, (currentTime / safeDuration) * 100) : 0;
 
   return (
     <div dir="rtl" className="space-y-5 pb-8" data-testid="national-anthem-page">
+      {/* Real Human Choir Audio Element (NO autoplay) */}
+      <audio
+        ref={audioRef}
+        src={ANTHEM_AUDIO_SRC}
+        preload="metadata"
+        data-testid="anthem-audio-element"
+        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
+        onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime || 0)}
+        onEnded={() => setIsPlaying(false)}
+        onPause={() => setIsPlaying(false)}
+        onPlay={() => setIsPlaying(true)}
+      />
+
       {/* Header */}
       <div className="bg-gradient-to-l from-[#e70013] to-[#b5000f] text-white rounded-3xl p-4 sm:p-5 shadow-md">
         <div className="flex items-center gap-3">
           <button
             type="button"
             onClick={() => {
-              tts.stop();
+              stopAudio();
               navigate(`${childScope.basePath}/${childScope.childIdNum}/materials`);
             }}
             className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl bg-white/15 hover:bg-white/25 transition-colors cursor-pointer shrink-0"
@@ -91,7 +174,7 @@ export default function AnthemPage() {
         </div>
       </div>
 
-      {/* Flag + Caption + TTS controls (NO auto-play) */}
+      {/* Flag + Real Audio Player */}
       <div className="bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-200 dark:border-slate-700 shadow-xs text-center space-y-4">
         <div className="flex justify-center">
           <svg
@@ -121,36 +204,65 @@ export default function AnthemPage() {
           {TUNISIA_ANTHEM_CAPTION}
         </p>
 
-        {tts.supported ? (
-          <div className="flex justify-center gap-2">
+        {/* Custom Human Choir Audio Player */}
+        <div
+          data-testid="anthem-audio-player"
+          className="rounded-2xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/80 dark:border-rose-800/50 p-4 space-y-3"
+        >
+          <div className="flex items-center justify-center gap-2.5">
             <button
               type="button"
-              data-testid="anthem-tts-btn"
-              onClick={() => (tts.speaking ? tts.stop() : tts.speakLines(allMainLines))}
-              className={`min-h-[48px] px-5 py-2.5 rounded-2xl text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer ${
-                tts.speaking
-                  ? 'bg-rose-600 hover:bg-rose-700 text-white'
-                  : 'bg-[#e70013] hover:bg-[#c20010] text-white'
-              }`}
+              data-testid="anthem-audio-toggle"
+              onClick={() => void togglePlay()}
+              className="min-h-[52px] px-6 py-2.5 rounded-2xl bg-[#e70013] hover:bg-[#c20010] text-white text-sm font-black inline-flex items-center gap-2 shadow-sm cursor-pointer"
             >
-              {tts.speaking ? (
+              {isPlaying ? (
                 <>
-                  <Square className="w-4 h-4 fill-current" />
-                  <span>إيقاف</span>
+                  <Pause className="w-5 h-5 fill-current" />
+                  <span>إيقاف مؤقت</span>
                 </>
               ) : (
                 <>
-                  <Volume2 className="w-4 h-4" />
-                  <span>استمع إلى النشيد</span>
+                  <Play className="w-5 h-5 fill-current" />
+                  <span>استمع إلى النشيد الوطني</span>
                 </>
               )}
             </button>
+            <button
+              type="button"
+              data-testid="anthem-audio-restart"
+              onClick={() => void handleRestart()}
+              aria-label="إعادة من البداية"
+              className="min-h-[52px] min-w-[52px] rounded-2xl bg-white dark:bg-slate-800 border border-rose-200 dark:border-slate-600 text-rose-700 dark:text-rose-300 flex items-center justify-center cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" />
+            </button>
           </div>
-        ) : (
-          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            الصوت غير متاح على هذا الجهاز
-          </p>
-        )}
+
+          {/* Progress Bar with Latin 0-9 Time */}
+          <div className="space-y-1.5" dir="ltr">
+            <input
+              type="range"
+              min={0}
+              max={safeDuration || 1}
+              step={0.5}
+              value={Math.min(currentTime, safeDuration || 1)}
+              onChange={(e) => handleSeek(Number(e.target.value))}
+              aria-label="شريط تقدم صوت النشيد الوطني"
+              className="w-full accent-[#e70013] cursor-pointer"
+            />
+            <div className="flex items-center justify-between text-xs font-mono font-bold text-slate-700 dark:text-slate-300">
+              <span data-testid="anthem-audio-time">
+                {formatLatinTime(currentTime)} / {formatLatinTime(safeDuration)}
+              </span>
+              <span>{Math.round(progressPct)}%</span>
+            </div>
+          </div>
+
+          {audioError && (
+            <p className="text-xs font-bold text-rose-700 dark:text-rose-300">{audioError}</p>
+          )}
+        </div>
       </div>
 
       {/* Main School Salute Sections (Verbatim) */}
@@ -162,17 +274,13 @@ export default function AnthemPage() {
             </h2>
             <div className="space-y-1.5">
               {sec.lines.map((line, lIdx) => (
-                <button
+                <p
                   key={`${sIdx}-${lIdx}`}
-                  type="button"
                   data-testid="anthem-line"
-                  onClick={() => {
-                    if (tts.supported) tts.speakLines([line]);
-                  }}
-                  className="w-full min-h-[48px] px-4 py-2.5 rounded-2xl bg-slate-50 hover:bg-rose-50 dark:bg-slate-700/50 dark:hover:bg-rose-950/30 border border-slate-200/80 dark:border-slate-600 text-center text-base font-black text-slate-900 dark:text-white transition-colors cursor-pointer"
+                  className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200/80 dark:border-slate-600 text-center text-base font-black text-slate-900 dark:text-white"
                 >
                   {line}
-                </button>
+                </p>
               ))}
             </div>
           </div>
@@ -199,17 +307,13 @@ export default function AnthemPage() {
                   {sec.title}
                 </h3>
                 {sec.lines.map((line, lIdx) => (
-                  <button
+                  <p
                     key={`full-${sIdx}-${lIdx}`}
-                    type="button"
                     data-testid="anthem-full-line"
-                    onClick={() => {
-                      if (tts.supported) tts.speakLines([line]);
-                    }}
-                    className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-50 hover:bg-rose-50 dark:bg-slate-700/40 text-center text-sm font-bold text-slate-900 dark:text-white cursor-pointer"
+                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-700/40 text-center text-sm font-bold text-slate-900 dark:text-white"
                   >
                     {line}
-                  </button>
+                  </p>
                 ))}
               </div>
             ))}

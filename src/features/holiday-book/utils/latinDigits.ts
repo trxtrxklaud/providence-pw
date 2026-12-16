@@ -35,6 +35,7 @@ export function formatLatinDate(input: Date | string | number): string {
 }
 
 export const FIRST_YEAR_LEVEL_ID = 1;
+export const PRESCHOOL_LEVEL_IDS: readonly number[] = [10, 11, 12];
 
 export function isFirstYearLevel(levelId?: number | null, levelName?: string | null): boolean {
   if (typeof levelId === 'number' && Number.isFinite(levelId)) {
@@ -43,4 +44,21 @@ export function isFirstYearLevel(levelId?: number | null, levelName?: string | n
   const normalized = (levelName ?? '').trim();
   if (!normalized) return false;
   return normalized.includes('السنة الأولى') || normalized === 'الأولى' || normalized.toUpperCase() === 'L1';
+}
+
+export function isEarlyYearsLevel(levelId?: number | null, levelName?: string | null): boolean {
+  if (typeof levelId === 'number' && Number.isFinite(levelId)) {
+    return levelId === FIRST_YEAR_LEVEL_ID || PRESCHOOL_LEVEL_IDS.includes(levelId);
+  }
+  const normalized = (levelName ?? '').trim().toLowerCase();
+  if (!normalized) return false;
+  return (
+    isFirstYearLevel(null, levelName) ||
+    normalized.includes('روضة') ||
+    normalized.includes('تحضير') ||
+    normalized.includes('تمهيد') ||
+    normalized.includes('maternelle') ||
+    normalized.includes('pre-school') ||
+    normalized.includes('preschool')
+  );
 }
