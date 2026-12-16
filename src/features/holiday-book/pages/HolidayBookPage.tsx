@@ -336,9 +336,11 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
   // Multi-select state
   const [multiPicked, setMultiPicked] = useState<number[]>([]);
 
-  // Maze state
+  // Maze state (سليم والماء — إعادة للبداية بعد 3 محاولات خاطئة فقط)
   const [mazePos, setMazePos] = useState<{ x: number; y: number }>({ x: 1, y: 1 });
   const [mazeSteps, setMazeSteps] = useState(0);
+  const [mazeMistakes, setMazeMistakes] = useState(0);
+  const [mazeMessage, setMazeMessage] = useState<string | null>(null);
   const [mazeWon, setMazeWon] = useState(false);
 
   // Words state
@@ -474,6 +476,8 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
         setSelectedLesson(lesson);
         setMazePos({ x: 1, y: 1 });
         setMazeSteps(0);
+        setMazeMistakes(0);
+        setMazeMessage(null);
         setMazeWon(false);
         setView('maze');
         return;
@@ -549,8 +553,18 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
     const ny = mazePos.y + dy;
     const row = HOLIDAY_MAZE[ny];
     if (!row || row[nx] === '#') {
+      const nextMistakes = mazeMistakes + 1;
+      if (nextMistakes >= 3) {
+        setMazePos({ x: 1, y: 1 });
+        setMazeMistakes(0);
+        setMazeMessage('حاول مرة أخرى. عُدنا إلى البداية بعد 3 محاولات.');
+      } else {
+        setMazeMistakes(nextMistakes);
+        setMazeMessage('حاول مرة أخرى.');
+      }
       return;
     }
+    setMazeMessage(null);
     setMazePos({ x: nx, y: ny });
     setMazeSteps((s) => s + 1);
     if (nx === 9 && ny === 7) {
@@ -1687,24 +1701,44 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
         </div>
       )}
 
-      {/* MAZE VIEW (RTL D-pad fixed with dir="ltr" on grid) */}
+      {/* MAZE VIEW (سليم عطشان والماء — RTL D-pad fixed with dir="ltr" on grid) */}
       {view === 'maze' && (
-        <div className="bg-white dark:bg-slate-800 rounded-3xl p-4 sm:p-5 border border-slate-200 dark:border-slate-700 space-y-4 text-center">
-          <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-            لغز المتاهة: أُساعد أحمد على الوصول إلى الماء ليتوضّأ 💧
-          </h2>
+        <div
+          data-testid="holiday-maze-view"
+          className="bg-white dark:bg-slate-800 rounded-3xl p-4 sm:p-5 border border-slate-200 dark:border-slate-700 space-y-4 text-center"
+        >
+          <div className="space-y-1">
+            <h2
+              data-testid="maze-story-title"
+              className="text-sm sm:text-base font-black text-slate-900 dark:text-white"
+            >
+              ساعد سليم على الوصول إلى الماء ليشرب. 💧
+            </h2>
+            <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+              البداية: سليم عطشان 👦 — الهدف: بئر الماء 💧
+            </p>
+          </div>
           <TtsControl
             supported={tts.supported}
             speaking={tts.speaking}
-            onListen={() => tts.speakPrompt('لغز المتاهة: أُساعد أحمد على الوصول إلى الماء ليتوضّأ')}
+            onListen={() => tts.speakPrompt('ساعد سليم على الوصول إلى الماء ليشرب.')}
             onStop={tts.stop}
           />
-          <p className="text-xs font-bold text-slate-600 dark:text-slate-300">
-            الخطوات: <span dir="ltr">{formatLatinNumber(mazeSteps)}</span>
-          </p>
+          <div className="flex items-center justify-center gap-4 text-xs font-bold text-slate-600 dark:text-slate-300">
+            <span>
+              الخطوات: <span dir="ltr" data-testid="maze-steps">{formatLatinNumber(mazeSteps)}</span>
+            </span>
+            <span>
+              المحاولات الخاطئة:{' '}
+              <span dir="ltr" data-testid="maze-mistakes">
+                {formatLatinRatio(mazeMistakes, 3)}
+              </span>
+            </span>
+          </div>
 
           <div
             dir="ltr"
+            data-testid="maze-grid"
             className="grid gap-0.5 max-w-[300px] mx-auto bg-slate-200 dark:bg-slate-700 p-1 rounded-xl"
             style={{ gridTemplateColumns: 'repeat(11, minmax(0, 1fr))' }}
           >
@@ -1715,6 +1749,7 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
                 return (
                   <div
                     key={`${x}-${y}`}
+                    data-cell={isPlayer ? 'player' : isGoal ? 'goal' : cell === '#' ? 'wall' : 'path'}
                     className={`aspect-square flex items-center justify-center text-xs rounded-xs ${
                       cell === '#'
                         ? 'bg-slate-800 dark:bg-slate-950'
@@ -1732,9 +1767,33 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
             )}
           </div>
 
+          {mazeMessage && !mazeWon && (
+            <div
+              role="status"
+              data-testid="maze-wrong-msg"
+              className="p-3 rounded-2xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-black"
+            >
+              {mazeMessage}
+            </div>
+          )}
+
           {mazeWon && (
-            <div className="p-3 rounded-2xl bg-emerald-50 text-emerald-900 text-xs font-black">
-              🎉 أحسنت! وصل أحمد إلى الماء في {formatLatinNumber(mazeSteps)} خطوة!
+            <div
+              role="status"
+              data-testid="maze-win-banner"
+              className="p-4 rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-300 dark:border-sky-700 text-sky-900 dark:text-sky-100 space-y-2"
+            >
+              <div
+                data-testid="maze-water-drop-anim"
+                className="text-4xl inline-block animate-bounce"
+                aria-hidden="true"
+              >
+                💧
+              </div>
+              <p className="text-sm font-black">أحسنت! وصلت إلى الماء.</p>
+              <p className="text-xs font-bold text-sky-700 dark:text-sky-300">
+                الخطوات: <span dir="ltr">{formatLatinNumber(mazeSteps)}</span>
+              </p>
             </div>
           )}
 
@@ -1742,6 +1801,7 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
             <span />
             <button
               type="button"
+              data-testid="maze-btn-up"
               onClick={() => moveMaze('up')}
               aria-label="إلى الأعلى"
               className="min-h-[48px] min-w-[48px] rounded-xl bg-slate-100 hover:bg-indigo-100 text-lg cursor-pointer"
@@ -1751,6 +1811,7 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
             <span />
             <button
               type="button"
+              data-testid="maze-btn-left"
               onClick={() => moveMaze('left')}
               aria-label="إلى اليسار"
               className="min-h-[48px] min-w-[48px] rounded-xl bg-slate-100 hover:bg-indigo-100 text-lg cursor-pointer"
@@ -1759,6 +1820,7 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
             </button>
             <button
               type="button"
+              data-testid="maze-btn-down"
               onClick={() => moveMaze('down')}
               aria-label="إلى الأسفل"
               className="min-h-[48px] min-w-[48px] rounded-xl bg-slate-100 hover:bg-indigo-100 text-lg cursor-pointer"
@@ -1767,6 +1829,7 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
             </button>
             <button
               type="button"
+              data-testid="maze-btn-right"
               onClick={() => moveMaze('right')}
               aria-label="إلى اليمين"
               className="min-h-[48px] min-w-[48px] rounded-xl bg-slate-100 hover:bg-indigo-100 text-lg cursor-pointer"
