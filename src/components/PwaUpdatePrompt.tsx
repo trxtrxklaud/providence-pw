@@ -234,7 +234,10 @@ export const PwaUpdatePrompt: React.FC = () => {
     }
 
     try {
-      await updateServiceWorker(true);
+      await Promise.race([
+        updateServiceWorker(true),
+        new Promise<void>((resolve) => window.setTimeout(resolve, 600)),
+      ]);
     } catch {
       // المتابعة إلى forceUpdate
     }
