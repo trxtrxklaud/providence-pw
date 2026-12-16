@@ -73,7 +73,10 @@ export const ParentUpdateNotice: React.FC = () => {
     }, FALLBACK_TIMEOUT_MS);
 
     try {
-      await triggerSwUpdate();
+      await Promise.race([
+        triggerSwUpdate(),
+        new Promise<void>((resolve) => window.setTimeout(resolve, 600)),
+      ]);
     } catch {
       // المتابعة إلى forceUpdate
     }
