@@ -56,10 +56,14 @@ import {
 import {
   createQuizAudioController,
   QUIZ_PRAISE,
+  QUIZ_SFX,
+  UNIVERSAL_TIMER_SECONDS,
+  type AudioQuestionPhase,
   type QuizAudioController,
 } from '../utils/quizAudio';
 
-const MATH_QUESTION_TIMER_SECONDS = 10;
+const MATH_QUESTION_TIMER_SECONDS = UNIVERSAL_TIMER_SECONDS;
+const HOLIDAY_CONFETTI_PIECES = ['🎉', '⭐', '🌟', '✨', '🎈', '🎊', '🏆', '💫'];
 
 export interface HolidayBookPageProps {
   mode?: 'parent' | 'admin';
@@ -338,11 +342,21 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [locked, setLocked] = useState(false);
   const [mathTimerLeft, setMathTimerLeft] = useState(MATH_QUESTION_TIMER_SECONDS);
+  const [mathAudioPhase, setMathAudioPhase] = useState<AudioQuestionPhase>('reading');
+  const [showMathConfetti, setShowMathConfetti] = useState(false);
 
   const mathAudioRef = useRef<QuizAudioController | null>(null);
   if (!mathAudioRef.current) {
     mathAudioRef.current = createQuizAudioController();
   }
+  const mathIntervalRef = useRef<number | null>(null);
+
+  const clearMathInterval = useCallback(() => {
+    if (mathIntervalRef.current !== null) {
+      window.clearInterval(mathIntervalRef.current);
+      mathIntervalRef.current = null;
+    }
+  }, []);
 
   const isMathLesson = selectedLesson?.subject === 'الرياضيات';
 
@@ -452,41 +466,66 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
   // Stop speech & human audio automatically on activity/view change or unmount
   useEffect(() => {
     tts.stop();
+    clearMathInterval();
     mathAudioRef.current?.stopAll();
-  }, [view, qIndex, wordIdx, selectedLesson, tts.stop]);
+  }, [view, qIndex, wordIdx, selectedLesson, tts.stop, clearMathInterval]);
 
   useEffect(() => {
     return () => {
+      clearMathInterval();
       mathAudioRef.current?.stopAll();
     };
-  }, []);
+  }, [clearMathInterval]);
 
-  // مؤقت 10 ثوانٍ تفاعلي مع تكتكة الساعة لتمارين الرياضيات والعد في كراس العطلة
+  // التسلسل الموحد لتمارين الرياضيات في كراس العطلة: قراءة السؤال (25s مجمّد) -> onended -> إشارة البدء -> عد 25s + تكتكة
   useEffect(() => {
-    if (view !== 'quiz' || !isMathLesson || !currentQuestion || locked) {
-      mathAudioRef.current?.stopTimerTick();
+    if (view !== 'quiz' || !isMathLesson || !currentQuestion) {
+      clearMathInterval();
       return undefined;
     }
 
+    let cancelled = false;
+    clearMathInterval();
+    setMathAudioPhase('reading');
     setMathTimerLeft(MATH_QUESTION_TIMER_SECONDS);
-    mathAudioRef.current?.playTimerTick();
+    setShowMathConfetti(false);
 
-    const intervalId = window.setInterval(() => {
-      setMathTimerLeft((prev) => {
-        if (prev <= 1) {
-          window.clearInterval(intervalId);
-          mathAudioRef.current?.stopTimerTick();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    mathAudioRef.current?.startAudioFirstQuestion({
+      questionUrls: [QUIZ_SFX.mathInstruction],
+      onReadingStart: () => {
+        if (cancelled) return;
+        setMathAudioPhase('reading');
+        setMathTimerLeft(MATH_QUESTION_TIMER_SECONDS);
+      },
+      onTimerStart: () => {
+        if (cancelled) return;
+        setMathAudioPhase('answering');
+        setMathTimerLeft(MATH_QUESTION_TIMER_SECONDS);
+        clearMathInterval();
+        mathIntervalRef.current = window.setInterval(() => {
+          setMathTimerLeft((prev) => {
+            if (prev <= 1) {
+              clearMathInterval();
+              setMathAudioPhase('revealed');
+              mathAudioRef.current?.playAnswerEvaluation({
+                isCorrect: false,
+                resultVoiceUrl: QUIZ_SFX.mathResultReveal,
+              });
+              setFeedback({ ok: false, text: 'انتهى الوقت! أعد المحاولة يا بطل.' });
+              return 0;
+            }
+            return prev - 1;
+          });
+        }, 1000);
+      },
+    });
 
     return () => {
-      window.clearInterval(intervalId);
-      mathAudioRef.current?.stopTimerTick();
+      cancelled = true;
+      clearMathInterval();
+      mathAudioRef.current?.stopAll();
     };
-  }, [view, isMathLesson, currentQuestion, qIndex, locked]);
+  }, [view, isMathLesson, currentQuestion?.id, qIndex, clearMathInterval]);
 
   useEffect(() => {
     if (view !== 'quiz') {
@@ -557,28 +596,40 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
       setStars((prev) => prev + 1);
       setScore((prev) => Math.min(questions.length, prev + 1));
       if (isMathLesson) {
-        mathAudioRef.current?.stopTimerTick();
-        mathAudioRef.current?.playBellAndRandomPraise();
+        clearMathInterval();
+        setMathAudioPhase('revealed');
+        setShowMathConfetti(true);
+        mathAudioRef.current?.playAnswerEvaluation({
+          isCorrect: true,
+          resultVoiceUrl: QUIZ_SFX.mathResultReveal,
+        });
       }
       setFeedback({
         ok: true,
-        text: explainText ? `أحسنت! ${explainText}` : 'أحسنت! إجابة صحيحة.',
+        text: explainText ? `أحسنت يا بطل! ${explainText}` : 'أحسنت يا بطل! إجابة صحيحة.',
       });
     },
-    [isMathLesson, locked, questions.length],
+    [clearMathInterval, isMathLesson, locked, questions.length],
   );
 
   const handleWrongAnswer = useCallback(() => {
     if (locked) return;
     if (isMathLesson) {
-      mathAudioRef.current?.playTryAgain();
+      clearMathInterval();
+      setMathAudioPhase('revealed');
+      mathAudioRef.current?.playAnswerEvaluation({
+        isCorrect: false,
+        resultVoiceUrl: QUIZ_SFX.mathResultReveal,
+      });
     }
-    setFeedback({ ok: false, text: 'حاول مرة أخرى!' });
-  }, [isMathLesson, locked]);
+    setFeedback({ ok: false, text: 'أعد المحاولة يا بطل!' });
+  }, [clearMathInterval, isMathLesson, locked]);
 
   const handleNextQuestion = () => {
     tts.stop();
+    clearMathInterval();
     mathAudioRef.current?.stopAll();
+    setShowMathConfetti(false);
     const nextIdx = qIndex + 1;
     if (nextIdx >= questions.length) {
       if (isMathLesson && score * 2 >= questions.length) {
@@ -1426,6 +1477,17 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
           </div>
 
           <div className="space-y-3">
+            {isMathLesson && showMathConfetti && (
+              <div
+                data-testid="holiday-math-confetti"
+                aria-hidden="true"
+                className="pointer-events-none flex items-center justify-around text-2xl animate-bounce"
+              >
+                {HOLIDAY_CONFETTI_PIECES.map((piece, idx) => (
+                  <span key={idx}>{piece}</span>
+                ))}
+              </div>
+            )}
             <h2
               data-testid="holiday-question-text"
               className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-snug text-center"
@@ -1433,18 +1495,38 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
               {currentQuestion.question}
             </h2>
             {isMathLesson ? (
-              <div className="flex flex-wrap items-center justify-center gap-2">
+              <div className="flex flex-wrap items-center justify-center gap-2.5">
+                {mathAudioPhase === 'reading' ? (
+                  <span
+                    data-testid="audio-phase-listening"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-200 text-xs font-black animate-pulse"
+                  >
+                    <Volume2 className="w-4 h-4 shrink-0" />
+                    <span>استمع إلى السؤال</span>
+                  </span>
+                ) : mathAudioPhase === 'answering' ? (
+                  <span
+                    data-testid="audio-phase-answering"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200 text-xs font-black"
+                  >
+                    <span>ابدأ التفكير!</span>
+                  </span>
+                ) : null}
                 <span
-                  data-testid="holiday-math-timer-10s"
+                  data-testid="holiday-math-timer-25s"
+                  data-phase={mathAudioPhase}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-black transition-colors ${
-                    mathTimerLeft <= 3 && !locked
-                      ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 animate-pulse'
-                      : 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+                    mathAudioPhase === 'reading'
+                      ? 'bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300'
+                      : mathTimerLeft <= 5 && !locked
+                        ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 animate-pulse'
+                        : 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
                   }`}
                 >
-                  <Volume2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>مؤقت التحدي:</span>
-                  <span dir="ltr">{formatLatinNumber(mathTimerLeft)}s</span>
+                  <span>المؤقت:</span>
+                  <span data-testid="holiday-math-timer-value" dir="ltr">
+                    {formatLatinNumber(mathTimerLeft)}s
+                  </span>
                 </span>
               </div>
             ) : (

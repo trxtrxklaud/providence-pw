@@ -18,6 +18,8 @@ import {
   QUIZ_AUDIO_BASE,
   QUIZ_PRAISE,
   QUIZ_SFX,
+  UNIVERSAL_TIMER_SECONDS,
+  type AudioQuestionPhase,
   type QuizAudioController,
 } from '../utils/quizAudio';
 
@@ -40,7 +42,7 @@ interface SmartQuizQuestion {
   praiseText: string;
 }
 
-const TIMER_SECONDS = 10;
+const TIMER_SECONDS = UNIVERSAL_TIMER_SECONDS;
 
 const OPTION_PALETTES: readonly [string, string, string] = [
   'bg-sky-50 hover:bg-sky-100 border-sky-300 text-sky-950 dark:bg-sky-950/40 dark:border-sky-700 dark:text-sky-100',
@@ -264,6 +266,7 @@ export default function SmartKidsQuizPage() {
   );
 
   const [phase, setPhase] = useState<QuizPhase>('intro');
+  const [audioPhase, setAudioPhase] = useState<AudioQuestionPhase>('reading');
   const [qIndex, setQIndex] = useState<number>(0);
   const [score, setScore] = useState<number>(0);
   const [timeLeft, setTimeLeft] = useState<number>(TIMER_SECONDS);
@@ -296,13 +299,12 @@ export default function SmartKidsQuizPage() {
 
   const handleRevealTimeout = useCallback(
     (question: SmartQuizQuestion) => {
-      audioRef.current?.stopTimerTick();
+      setAudioPhase('revealed');
       setReveal({ status: 'timeout', pickedIndex: null });
-      audioRef.current?.playSequence([
-        QUIZ_SFX.bellReveal,
-        question.answerAudio,
-        QUIZ_SFX.tryAgain,
-      ]);
+      audioRef.current?.playAnswerEvaluation({
+        isCorrect: false,
+        resultVoiceUrl: question.answerAudio,
+      });
     },
     [],
   );
@@ -313,29 +315,39 @@ export default function SmartKidsQuizPage() {
       audioRef.current?.stopAll();
       setReveal(null);
       setShowConfetti(false);
+      setAudioPhase('reading');
       setTimeLeft(TIMER_SECONDS);
 
       const q = SMART_QUIZ_QUESTIONS[idx];
       if (!q) return;
 
-      // تشغيل صوت المعلقة (مع 3-2-1 في أول سؤال) ومؤقت التكتكة 10 ثوانٍ
-      if (includeCountdown) {
-        audioRef.current?.playSequence([QUIZ_SFX.countdown321, q.questionAudio]);
-      } else {
-        audioRef.current?.playClip(q.questionAudio);
-      }
-      audioRef.current?.playTimerTick();
+      // المرحلة 1 -> المرحلة 2: قراءة السؤال والمؤقت 25s مجمّد والتكتكة صامتة -> onended -> إشارة البدء -> عد تنازلي 25s + تكتكة
+      const questionUrls = includeCountdown
+        ? [QUIZ_SFX.countdown321, q.questionAudio]
+        : [q.questionAudio];
 
-      intervalRef.current = window.setInterval(() => {
-        setTimeLeft((prev) => {
-          if (prev <= 1) {
-            clearTimerInterval();
-            handleRevealTimeout(q);
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
+      audioRef.current?.startAudioFirstQuestion({
+        questionUrls,
+        onReadingStart: () => {
+          setAudioPhase('reading');
+          setTimeLeft(TIMER_SECONDS);
+        },
+        onTimerStart: () => {
+          setAudioPhase('answering');
+          setTimeLeft(TIMER_SECONDS);
+          clearTimerInterval();
+          intervalRef.current = window.setInterval(() => {
+            setTimeLeft((prev) => {
+              if (prev <= 1) {
+                clearTimerInterval();
+                handleRevealTimeout(q);
+                return 0;
+              }
+              return prev - 1;
+            });
+          }, 1000);
+        },
+      });
     },
     [clearTimerInterval, handleRevealTimeout],
   );
@@ -350,25 +362,24 @@ export default function SmartKidsQuizPage() {
   const handleSelectOption = (optionIdx: number) => {
     if (reveal) return;
     clearTimerInterval();
-    audioRef.current?.stopTimerTick();
+    setAudioPhase('revealed');
 
     const isCorrect = optionIdx === currentQuestion.correctIndex;
     if (isCorrect) {
       setScore((prev) => prev + 1);
       setReveal({ status: 'correct', pickedIndex: optionIdx });
       setShowConfetti(true);
-      audioRef.current?.playSequence([
-        QUIZ_SFX.bellReveal,
-        currentQuestion.answerAudio,
-        currentQuestion.praiseAudio,
-      ]);
+      audioRef.current?.playAnswerEvaluation({
+        isCorrect: true,
+        resultVoiceUrl: currentQuestion.answerAudio,
+        praiseUrl: currentQuestion.praiseAudio,
+      });
     } else {
       setReveal({ status: 'wrong', pickedIndex: optionIdx });
-      audioRef.current?.playSequence([
-        QUIZ_SFX.bellReveal,
-        currentQuestion.answerAudio,
-        QUIZ_SFX.tryAgain,
-      ]);
+      audioRef.current?.playAnswerEvaluation({
+        isCorrect: false,
+        resultVoiceUrl: currentQuestion.answerAudio,
+      });
     }
   };
 
@@ -464,7 +475,7 @@ export default function SmartKidsQuizPage() {
               </h1>
               <p className="text-[11px] text-white/90 truncate">
                 {guard.child?.name ? `${guard.child.name} · ` : ''}
-                12 سؤالاً سريعاً بصوت المعلّقة ومؤقّت 10 ثوانٍ
+                12 سؤالاً سريعاً بصوت المعلّقة ومؤقّت 25 ثانية
               </p>
             </div>
           </div>
@@ -495,7 +506,7 @@ export default function SmartKidsQuizPage() {
               هل أنت مستعد لتحدي الذكاء والمرح؟
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              استمع إلى صوت المعلّقة، وفكّر بسرعة قبل انتهاء مؤقّت الـ 10 ثوانٍ، واجمع 12 نجمة لتصبح من أبطال التفكير!
+              استمع إلى صوت المعلّقة أولاً، ثم فكّر قبل انتهاء مؤقّت الـ 25 ثانية، واجمع 12 نجمة لتصبح من أبطال التفكير!
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
@@ -503,7 +514,7 @@ export default function SmartKidsQuizPage() {
               12 سؤالاً ممتعاً
             </span>
             <span className="px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300">
-              مؤقّت 10 ثوانٍ
+              مؤقّت 25 ثانية
             </span>
             <span className="px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
               صوت بشري فصيح
@@ -555,11 +566,29 @@ export default function SmartKidsQuizPage() {
               </p>
             </div>
 
-            {/* Circular 10s Countdown Timer */}
+            {audioPhase === 'reading' ? (
+              <span
+                data-testid="audio-phase-listening"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-200 text-xs font-black animate-pulse"
+              >
+                <Volume2 className="w-4 h-4 shrink-0" />
+                <span>استمع إلى السؤال</span>
+              </span>
+            ) : audioPhase === 'answering' ? (
+              <span
+                data-testid="audio-phase-answering"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200 text-xs font-black"
+              >
+                <span>ابدأ التفكير!</span>
+              </span>
+            ) : null}
+
+            {/* Circular 25s Countdown Timer (frozen during reading) */}
             <div
               data-testid="smart-quiz-timer"
+              data-phase={audioPhase}
               className="relative w-16 h-16 flex items-center justify-center shrink-0"
-              aria-label={`الوقت المتبقي ${formatLatinNumber(timeLeft)} ثوانٍ`}
+              aria-label={`الوقت المتبقي ${formatLatinNumber(timeLeft)} ثانية`}
             >
               <svg className="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
                 <circle
@@ -582,9 +611,11 @@ export default function SmartKidsQuizPage() {
                   strokeDasharray={timerCircumference}
                   strokeDashoffset={timerDashOffset}
                   className={
-                    timeLeft <= 3 && !reveal
-                      ? 'text-rose-500 transition-all duration-500'
-                      : 'text-violet-600 transition-all duration-500'
+                    audioPhase === 'reading'
+                      ? 'text-violet-400'
+                      : timeLeft <= 5 && !reveal
+                        ? 'text-rose-500 transition-all duration-500'
+                        : 'text-violet-600 transition-all duration-500'
                   }
                 />
               </svg>
@@ -592,7 +623,7 @@ export default function SmartKidsQuizPage() {
                 dir="ltr"
                 data-testid="smart-quiz-timer-value"
                 className={`absolute text-lg font-black ${
-                  timeLeft <= 3 && !reveal
+                  timeLeft <= 5 && audioPhase === 'answering'
                     ? 'text-rose-600 animate-pulse'
                     : 'text-slate-900 dark:text-white'
                 }`}
@@ -692,9 +723,9 @@ export default function SmartKidsQuizPage() {
                       <span>{currentQuestion.praiseText}</span>
                     </>
                   ) : reveal.status === 'timeout' ? (
-                    <span>انتهى الوقت! الإجابة الصحيحة: {currentQuestion.answerLabel}</span>
+                    <span>انتهى الوقت! أعد المحاولة يا بطل — الإجابة الصحيحة: {currentQuestion.answerLabel}</span>
                   ) : (
-                    <span>محاولة طيبة! الإجابة الصحيحة: {currentQuestion.answerLabel}</span>
+                    <span>أعد المحاولة يا بطل! الإجابة الصحيحة: {currentQuestion.answerLabel}</span>
                   )}
                 </p>
               </div>
