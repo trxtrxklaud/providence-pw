@@ -54,6 +54,8 @@ const KidsMentalMathPage = lazy(() => import('./modules/kids/math/KidsMentalMath
 const KidsAdminContentsPage = lazy(() => import('./modules/kids/pages/KidsAdminContentsPage'));
 const KidsTeacherContentsPage = lazy(() => import('./modules/kids/pages/KidsTeacherContentsPage'));
 const KidsLayout = lazy(() => import('./components/KidsLayout'));
+const HolidayBookPage = lazy(() => import('./features/holiday-book/pages/HolidayBookPage'));
+const FirstYearGamesPage = lazy(() => import('./features/holiday-book/pages/FirstYearGamesPage'));
 
 // Teacher Pages
 const TeacherDashboardPage = lazy(() => import('./pages/teacher/TeacherDashboardPage'));
@@ -209,6 +211,8 @@ function App() {
           <Route path="kids/:childId/museum" element={<KidsArtMuseumPage />} />
           <Route path="kids/:childId/draw" element={<KidsQuickDraw />} />
           <Route path="kids/:childId/math" element={<KidsMentalMathPage />} />
+          <Route path="kids/:childId/holiday-book" element={<HolidayBookPage />} />
+          <Route path="kids/:childId/first-year-games" element={<FirstYearGamesPage />} />
           <Route path="school-files" element={<ParentSchoolFilesPage />} />
           <Route path="report-cards" element={<ParentReportCardsPage />} />
           <Route path="resources" element={<ResourcesPage />} />
@@ -317,6 +321,8 @@ function App() {
           <Route path="museum" element={<KidsArtMuseumPage />} />
           <Route path="draw" element={<KidsQuickDraw />} />
           <Route path="math" element={<KidsMentalMathPage />} />
+          <Route path="holiday-book" element={<HolidayBookPage />} />
+          <Route path="first-year-games" element={<FirstYearGamesPage />} />
         </Route>
 
         {/* Teacher Kids Space */}
@@ -332,6 +338,8 @@ function App() {
           <Route path="museum" element={<KidsArtMuseumPage />} />
           <Route path="draw" element={<KidsQuickDraw />} />
           <Route path="math" element={<KidsMentalMathPage />} />
+          <Route path="holiday-book" element={<HolidayBookPage />} />
+          <Route path="first-year-games" element={<FirstYearGamesPage />} />
         </Route>
 
         {/* Default */}

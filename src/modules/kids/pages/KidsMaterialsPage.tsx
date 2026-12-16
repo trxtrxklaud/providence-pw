@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import api from '../../../services/api';
 import { parentAPI } from '../../../services/parentApi';
 import type { ExerciseItem } from '../../../services/parentApi';
 import { KIDS_ENABLED } from '../config';
 import { useVerifiedKidsChild } from '../art/useVerifiedKidsChild';
+import { FIRST_YEAR_LEVEL_ID } from '../../../features/holiday-book/utils/latinDigits';
 import {
   AlertCircle,
   ArrowRight,
@@ -46,6 +48,36 @@ export default function KidsMaterialsPage() {
   const [loadingExercises, setLoadingExercises] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [firstYearAllowed, setFirstYearAllowed] = useState(false);
+
+  // التحقق الخادمي من أهلية السنة الأولى فقط (يعيد 403 لغير السنة الأولى → لا تظهر البطاقتان)
+  useEffect(() => {
+    if (!KIDS_ENABLED || !childId || verifyLoading || !authorized) {
+      setFirstYearAllowed(false);
+      return;
+    }
+
+    let cancelled = false;
+    api
+      .get<{ authorized?: boolean; level_id?: number; modules?: string[] }>(
+        `/mobile/first-year/students/${Number(childId)}/materials`,
+      )
+      .then((res) => {
+        if (cancelled) return;
+        const ok =
+          Boolean(res.data?.authorized) &&
+          Number(res.data?.level_id) === FIRST_YEAR_LEVEL_ID &&
+          Array.isArray(res.data?.modules);
+        setFirstYearAllowed(ok);
+      })
+      .catch(() => {
+        if (!cancelled) setFirstYearAllowed(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authorized, childId, verifyLoading]);
 
   useEffect(() => {
     if (!KIDS_ENABLED || !childId) return;
@@ -246,6 +278,43 @@ export default function KidsMaterialsPage() {
             </div>
           </section>
         </>
+      ) : null}
+
+      {firstYearAllowed && childId ? (
+        <section
+          data-testid="first-year-exclusive-section"
+          className="bg-gradient-to-l from-pink-50 to-indigo-50 dark:from-pink-950/30 dark:to-indigo-950/30 rounded-3xl p-5 border border-[#c42e75]/30 dark:border-pink-800/50 shadow-xs space-y-3"
+        >
+          <div className="flex items-center gap-2">
+            <BookOpen className="w-4 h-4 text-[#c42e75]" />
+            <h3 className="text-sm font-black text-slate-900 dark:text-white">
+              خاص بتلاميذ السنة الأولى
+            </h3>
+          </div>
+          <p className="text-xs text-slate-600 dark:text-slate-300 leading-5">
+            كراس العطلة التفاعلي وألعاب السنة الأولى مخصّصان لتلاميذ السنة الأولى فقط.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              type="button"
+              data-testid="card-holiday-book"
+              onClick={() => navigate(`${basePath}/${childId}/holiday-book`)}
+              className="min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-3 bg-[#c42e75] hover:bg-[#a92463] text-white text-xs font-extrabold rounded-2xl shadow-xs transition-colors cursor-pointer"
+            >
+              <BookOpen className="w-4 h-4" />
+              <span>كراس العطلة</span>
+            </button>
+            <button
+              type="button"
+              data-testid="card-first-year-games"
+              onClick={() => navigate(`${basePath}/${childId}/first-year-games`)}
+              className="min-h-[48px] inline-flex items-center justify-center gap-2 px-4 py-3 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold rounded-2xl shadow-xs transition-colors cursor-pointer"
+            >
+              <Gamepad2 className="w-4 h-4" />
+              <span>ألعاب السنة الأولى</span>
+            </button>
+          </div>
+        </section>
       ) : null}
 
       <section className="bg-white dark:bg-slate-800 rounded-3xl p-5 border border-slate-100 dark:border-slate-700 shadow-xs space-y-3">
