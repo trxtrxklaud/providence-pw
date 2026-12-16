@@ -52,6 +52,7 @@ export function KidsMathSession({
   }
 
   const intervalRef = useRef<number | null>(null);
+  const remainingRef = useRef<number>(UNIVERSAL_TIMER_SECONDS);
 
   const clearTimer = useCallback(() => {
     if (intervalRef.current !== null) {
@@ -59,6 +60,13 @@ export function KidsMathSession({
       intervalRef.current = null;
     }
   }, []);
+
+  // إطلاق التنبيه الصوتي (10 ثوانٍ / 5 ثوانٍ) فقط بعد رسم الرقم المطابق فعلياً في DOM الشاشة
+  useEffect(() => {
+    if (audioPhase === 'answering' && !feedback && (timeLeft === 10 || timeLeft === 5)) {
+      audioRef.current?.notifyTimerSecond(timeLeft);
+    }
+  }, [audioPhase, timeLeft, feedback]);
 
   // إيقاف فوري لكل الأصوات والمؤقت عند مغادرة الصفحة (cleanup on unmount)
   useEffect(() => {
@@ -89,31 +97,33 @@ export function KidsMathSession({
       onReadingStart: () => {
         if (cancelled) return;
         setAudioPhase('reading');
+        remainingRef.current = UNIVERSAL_TIMER_SECONDS;
         setTimeLeft(UNIVERSAL_TIMER_SECONDS);
       },
       onTimerStart: () => {
         if (cancelled) return;
         setAudioPhase('answering');
+        remainingRef.current = UNIVERSAL_TIMER_SECONDS;
         setTimeLeft(UNIVERSAL_TIMER_SECONDS);
         clearTimer();
         intervalRef.current = window.setInterval(() => {
-          setTimeLeft((prev) => {
-            if (prev <= 1) {
-              clearTimer();
-              setAudioPhase('revealed');
-              onAnswerRecorded(false);
-              audioRef.current?.playAnswerEvaluation({
-                isCorrect: false,
-                resultVoiceUrl: QUIZ_SFX.mathResultReveal,
-              });
-              setFeedback({
-                status: 'wrong',
-                message: `انتهى الوقت! أعد المحاولة يا بطل — النتيجة هي ${current.expectedAnswer} (${current.explanation})`,
-              });
-              return 0;
-            }
-            return prev - 1;
-          });
+          const next = remainingRef.current - 1;
+          remainingRef.current = next;
+          setTimeLeft(next);
+          if (next <= 0) {
+            clearTimer();
+            setAudioPhase('revealed');
+            onAnswerRecorded(false);
+            audioRef.current?.playAnswerEvaluation({
+              isCorrect: false,
+              resultVoiceUrl: QUIZ_SFX.mathResultReveal,
+            });
+            setFeedback({
+              status: 'wrong',
+              message: `انتهى الوقت! أعد المحاولة يا بطل — النتيجة هي ${current.expectedAnswer} (${current.explanation})`,
+            });
+            return;
+          }
         }, 1000);
       },
     });

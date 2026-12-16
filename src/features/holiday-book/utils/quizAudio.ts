@@ -1,13 +1,11 @@
 /**
- * محرك الصوت البشري الموحد ومنطق التدفق الزمني (Universal Audio-First Flow).
- * - قناة صوتية واحدة فقط نشطة في كل لحظة (Max Active Voices = 1):
- *   مستحيل تداخل قراءة السؤال مع تكتكة الساعة أو صوت النتيجة.
- * - لا يستخدم WebAudio oscillators ولا TTS روبوتي.
- * - التسلسل الإلزامي:
- *   1) قراءة السؤال (المؤقت 25s مجمّد والتكتكة صامتة)
- *   2) onended -> إشارة البدء (start_cue.mp3) -> انطلاق مؤقت 25s + تكتكة الساعة (loop)
- *   3) عند الاختيار/الانتهاء -> stopAll() -> قراءة النتيجة -> جرس النجاح + تشجيع / أعد المحاولة
- * - إيقاف فوري عند مغادرة الصفحة (cleanup on unmount).
+ * محرك الصوت البشري الموحد فائق الدقة (Exact Audio/Visual Sync & Decoupled Timer).
+ * - قناة صوتية واحدة فقط نشطة في كل لحظة (Max Active Voices = 1).
+ * - شريط تكتكة محايد ونقي 100% (timer_tick_pure.mp3) خالٍ تماماً من أي كلام بشري مدمج.
+ * - التنبيهات الصوتية للوقت منفصلة ومزامنة حصرياً مع رقم العداد الظاهر على الشاشة:
+ *   * عند وصول العداد إلى 10 تماماً -> voice_remaining_10s.mp3 ثم استئناف التكتكة المحايدة.
+ *   * عند وصول العداد إلى 5 تماماً  -> voice_remaining_5s.mp3 ثم استئناف التكتكة المحايدة.
+ * - تفاعل لحظي عند الضغط: إيقاف فوري -> نطق اسم الخيار المضغوط -> جرس الكشف -> تشجيع أو إعادة محاولة.
  */
 
 export const QUIZ_AUDIO_BASE = '/audio/quiz';
@@ -15,7 +13,10 @@ export const QUIZ_AUDIO_BASE = '/audio/quiz';
 export const UNIVERSAL_TIMER_SECONDS = 25;
 
 export const QUIZ_SFX = {
-  timerTick: `${QUIZ_AUDIO_BASE}/timer_tick_10s.mp3`,
+  timerTickPure: `${QUIZ_AUDIO_BASE}/timer_tick_pure.mp3`,
+  timerTick: `${QUIZ_AUDIO_BASE}/timer_tick_pure.mp3`,
+  remaining10s: `${QUIZ_AUDIO_BASE}/voice_remaining_10s.mp3`,
+  remaining5s: `${QUIZ_AUDIO_BASE}/voice_remaining_5s.mp3`,
   bellReveal: `${QUIZ_AUDIO_BASE}/bell_reveal.mp3`,
   countdown321: `${QUIZ_AUDIO_BASE}/countdown_321.mp3`,
   startCue: `${QUIZ_AUDIO_BASE}/start_cue.mp3`,
@@ -32,6 +33,8 @@ export const QUIZ_PRAISE = {
   englishKing: `${QUIZ_AUDIO_BASE}/praise_english_king.mp3`,
   creative: `${QUIZ_AUDIO_BASE}/praise_creative.mp3`,
   excellent: `${QUIZ_AUDIO_BASE}/praise_excellent.mp3`,
+  specialStudent: `${QUIZ_AUDIO_BASE}/praise_special_student.mp3`,
+  mashallah: `${QUIZ_AUDIO_BASE}/praise_mashallah.mp3`,
   veryGood: `${QUIZ_AUDIO_BASE}/praise_very_good.mp3`,
   superheroes: `${QUIZ_AUDIO_BASE}/praise_superheroes.mp3`,
 } as const;
@@ -42,6 +45,8 @@ export const MATH_RANDOM_PRAISE_POOL: ReadonlyArray<string> = [
   QUIZ_PRAISE.amazing,
   QUIZ_PRAISE.creative,
   QUIZ_PRAISE.excellent,
+  QUIZ_PRAISE.specialStudent,
+  QUIZ_PRAISE.mashallah,
   QUIZ_PRAISE.veryGood,
   QUIZ_PRAISE.superheroes,
 ];
@@ -57,6 +62,9 @@ export interface StartAudioFirstOptions {
 
 export interface AnswerEvaluationOptions {
   isCorrect: boolean;
+  /** صوت الخيار الذي ضغط عليه الطفل (يُنطق فوراً عند الضغط قبل الجرس والتقييم) */
+  tappedOptionVoiceUrl?: string;
+  /** صوت كشف النتيجة (يُستخدم في الرياضيات أو عند انتهاء الوقت) */
   resultVoiceUrl?: string;
   praiseUrl?: string;
   onComplete?: () => void;
@@ -64,6 +72,7 @@ export interface AnswerEvaluationOptions {
 
 export interface QuizAudioController {
   playTimerTickLoop: () => void;
+  notifyTimerSecond: (remainingSeconds: number) => void;
   playClip: (url: string, onEnd?: () => void) => void;
   playSequence: (urls: ReadonlyArray<string>, onComplete?: () => void) => void;
   startAudioFirstQuestion: (options: StartAudioFirstOptions) => void;
@@ -99,9 +108,10 @@ function safePlay(el: HTMLAudioElement, onFail?: () => void): void {
 }
 
 export function createQuizAudioController(): QuizAudioController {
-  // قناة صوتية واحدة فقط لضمان Max Active Voices = 1 في جميع الأوقات
+  // قناة صوتية واحدة فقط نشطة في كل لحظة لضمان Max Active Voices = 1
   let activeEl: HTMLAudioElement | null = null;
   let sequenceId = 0;
+  let answeringSeqId: number | null = null;
   let lastPraiseIdx = -1;
 
   const stopActiveOnly = () => {
@@ -111,6 +121,7 @@ export function createQuizAudioController(): QuizAudioController {
 
   const stopAll = () => {
     sequenceId += 1;
+    answeringSeqId = null;
     stopActiveOnly();
   };
 
@@ -123,15 +134,58 @@ export function createQuizAudioController(): QuizAudioController {
     return MATH_RANDOM_PRAISE_POOL[idx];
   };
 
+  const startPureTickOnCurrentSeq = (expectedSeq: number) => {
+    if (sequenceId !== expectedSeq || answeringSeqId !== expectedSeq) return;
+    stopActiveOnly();
+    if (typeof Audio === 'undefined') return;
+    const tickEl = new Audio(QUIZ_SFX.timerTickPure);
+    tickEl.preload = 'auto';
+    tickEl.loop = true;
+    tickEl.volume = 0.85;
+    activeEl = tickEl;
+    safePlay(tickEl);
+  };
+
   const playTimerTickLoop = () => {
     stopAll();
-    if (typeof Audio === 'undefined') return;
-    const el = new Audio(QUIZ_SFX.timerTick);
-    el.preload = 'auto';
-    el.loop = true;
-    el.volume = 0.85;
-    activeEl = el;
-    safePlay(el);
+    const mySeq = sequenceId;
+    answeringSeqId = mySeq;
+    startPureTickOnCurrentSeq(mySeq);
+  };
+
+  /**
+   * يُستدعى عند كل ثانية من العداد الرقمي الظاهر على الشاشة:
+   * - عند 25..11: تكتكة محايدة فقط.
+   * - حصرياً عند remainingSeconds === 10: يُشغّل voice_remaining_10s.mp3 ثم يستأنف التكتكة.
+   * - حصرياً عند remainingSeconds === 5: يُشغّل voice_remaining_5s.mp3 ثم يستأنف التكتكة.
+   */
+  const notifyTimerSecond = (remainingSeconds: number) => {
+    if (answeringSeqId === null || answeringSeqId !== sequenceId) return;
+    const cueUrl =
+      remainingSeconds === 10
+        ? QUIZ_SFX.remaining10s
+        : remainingSeconds === 5
+          ? QUIZ_SFX.remaining5s
+          : null;
+    if (!cueUrl || typeof Audio === 'undefined') return;
+
+    const mySeq = sequenceId;
+    stopActiveOnly();
+    const cueEl = new Audio(cueUrl);
+    cueEl.preload = 'auto';
+    cueEl.loop = false;
+    cueEl.volume = 1.0;
+    activeEl = cueEl;
+
+    let resumed = false;
+    const resumeTick = () => {
+      if (resumed || sequenceId !== mySeq || answeringSeqId !== mySeq) return;
+      resumed = true;
+      startPureTickOnCurrentSeq(mySeq);
+    };
+    cueEl.onended = resumeTick;
+    cueEl.onerror = resumeTick;
+    safePlay(cueEl, resumeTick);
   };
 
   const playSequenceInternal = (
@@ -195,46 +249,52 @@ export function createQuizAudioController(): QuizAudioController {
     const mySeq = sequenceId;
     onReadingStart?.();
 
-    // المرحلة 1: قراءة السؤال والتعليمة (التكتكة صامتة والمؤقت مجمّد عند 25)
+    // المرحلة 1: قراءة السؤال والخيارات (التكتكة صامتة والمؤقت مجمّد عند 25)
     playSequenceInternal(mySeq, questionUrls, () => {
       if (sequenceId !== mySeq) return;
       onQuestionEnded?.();
 
-      // المرحلة 2: إشارة البدء السريعة ثم انطلاق مؤقت 25 ثانية + التكتكة (loop)
+      // المرحلة 2: إشارة البدء السريعة ثم انطلاق مؤقت 25 ثانية + التكتكة المحايدة النقية
       playSequenceInternal(mySeq, [QUIZ_SFX.startCue], () => {
         if (sequenceId !== mySeq) return;
+        answeringSeqId = mySeq;
         onTimerStart();
-        // تشغيل التكتكة في نفس السلسلة بدون إبطالها
-        stopActiveOnly();
-        if (typeof Audio !== 'undefined') {
-          const tickEl = new Audio(QUIZ_SFX.timerTick);
-          tickEl.preload = 'auto';
-          tickEl.loop = true;
-          tickEl.volume = 0.85;
-          activeEl = tickEl;
-          safePlay(tickEl);
-        }
+        startPureTickOnCurrentSeq(mySeq);
       });
     });
   };
 
   const playAnswerEvaluation = ({
     isCorrect,
-    resultVoiceUrl = QUIZ_SFX.mathResultReveal,
+    tappedOptionVoiceUrl,
+    resultVoiceUrl,
     praiseUrl,
     onComplete,
   }: AnswerEvaluationOptions) => {
-    // المرحلة 3: إيقاف التكتكة فوراً ثم قراءة النتيجة ثم الجرس+التشجيع أو أعد المحاولة
+    // إيقاف فوري للتكتكة وأي صوت سابق
     stopAll();
     const mySeq = sequenceId;
-    const chain = isCorrect
-      ? [resultVoiceUrl, QUIZ_SFX.bellReveal, praiseUrl ?? pickRandomPraise()]
-      : [resultVoiceUrl, QUIZ_SFX.tryAgain];
+
+    let chain: string[];
+    if (tappedOptionVoiceUrl) {
+      // ضغط الطفل على خيار: ينطق اسم الخيار المضغوط فوراً -> جرس الكشف -> تشجيع أو إعادة محاولة
+      chain = isCorrect
+        ? [tappedOptionVoiceUrl, QUIZ_SFX.bellReveal, praiseUrl ?? pickRandomPraise()]
+        : [tappedOptionVoiceUrl, QUIZ_SFX.bellReveal, QUIZ_SFX.tryAgain];
+    } else {
+      // تقييم الرياضيات أو انتهاء الوقت
+      const revealUrl = resultVoiceUrl ?? QUIZ_SFX.mathResultReveal;
+      chain = isCorrect
+        ? [revealUrl, QUIZ_SFX.bellReveal, praiseUrl ?? pickRandomPraise()]
+        : [revealUrl, QUIZ_SFX.bellReveal, QUIZ_SFX.tryAgain];
+    }
+
     playSequenceInternal(mySeq, chain, onComplete);
   };
 
   return {
     playTimerTickLoop,
+    notifyTimerSecond,
     playClip,
     playSequence,
     startAudioFirstQuestion,

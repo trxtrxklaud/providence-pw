@@ -23,13 +23,14 @@ import {
   type QuizAudioController,
 } from '../utils/quizAudio';
 
-interface QuizOption {
+export interface QuizOption {
   label: string;
   emoji: string;
+  audioUrl: string;
   bgClass: string;
 }
 
-interface SmartQuizQuestion {
+export interface SmartQuizQuestion {
   id: number;
   question: string;
   icon: string;
@@ -50,17 +51,21 @@ const OPTION_PALETTES: readonly [string, string, string] = [
   'bg-fuchsia-50 hover:bg-fuchsia-100 border-fuchsia-300 text-fuchsia-950 dark:bg-fuchsia-950/40 dark:border-fuchsia-700 dark:text-fuchsia-100',
 ];
 
-const SMART_QUIZ_QUESTIONS: ReadonlyArray<SmartQuizQuestion> = [
+/**
+ * جدول الأسئلة الـ 12 مطابق 100% صوتاً وصورةً وترتيباً لما تنطقه المعلّقة في الفيديو الأصلي:
+ * الزر 1 = الخيار الأول المنطوق | الزر 2 = الخيار الثاني المنطوق | الزر 3 = الخيار الثالث المنطوق
+ */
+export const SMART_QUIZ_QUESTIONS: ReadonlyArray<SmartQuizQuestion> = [
   {
     id: 1,
-    question: 'بماذا ننظّف أسناننا؟',
+    question: 'ماذا نستخدم لتنظيف الأسنان؟',
     icon: '🦷',
     options: [
-      { label: 'فرشاة الأسنان', emoji: '🪥', bgClass: OPTION_PALETTES[0] },
-      { label: 'الملعقة', emoji: '🥄', bgClass: OPTION_PALETTES[1] },
-      { label: 'القلم', emoji: '✏️', bgClass: OPTION_PALETTES[2] },
+      { label: 'الصابون', emoji: '🧼', audioUrl: `${QUIZ_AUDIO_BASE}/q1_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: 'المنشفة', emoji: '🧖', audioUrl: `${QUIZ_AUDIO_BASE}/q1_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: 'فرشاة الأسنان', emoji: '🪥', audioUrl: `${QUIZ_AUDIO_BASE}/q1_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
-    correctIndex: 0,
+    correctIndex: 2,
     answerLabel: 'فرشاة الأسنان',
     questionAudio: `${QUIZ_AUDIO_BASE}/q1_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q1_answer.mp3`,
@@ -69,12 +74,12 @@ const SMART_QUIZ_QUESTIONS: ReadonlyArray<SmartQuizQuestion> = [
   },
   {
     id: 2,
-    question: 'أيهما أثقل وزناً؟',
+    question: 'أيّ من هذه الأشياء هو الأثقل؟',
     icon: '⚖️',
     options: [
-      { label: 'الريشة', emoji: '🪶', bgClass: OPTION_PALETTES[0] },
-      { label: 'الصخرة', emoji: '🪨', bgClass: OPTION_PALETTES[1] },
-      { label: 'البالون', emoji: '🎈', bgClass: OPTION_PALETTES[2] },
+      { label: 'الريشة', emoji: '🪶', audioUrl: `${QUIZ_AUDIO_BASE}/q2_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: 'الصخرة', emoji: '🪨', audioUrl: `${QUIZ_AUDIO_BASE}/q2_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: 'الورقة', emoji: '🍃', audioUrl: `${QUIZ_AUDIO_BASE}/q2_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
     correctIndex: 1,
     answerLabel: 'الصخرة',
@@ -88,12 +93,12 @@ const SMART_QUIZ_QUESTIONS: ReadonlyArray<SmartQuizQuestion> = [
     question: 'ما هو شكل الكرة؟',
     icon: '⚽',
     options: [
-      { label: 'المربع', emoji: '🟦', bgClass: OPTION_PALETTES[0] },
-      { label: 'المثلث', emoji: '🔺', bgClass: OPTION_PALETTES[1] },
-      { label: 'الدائرة', emoji: '⚪', bgClass: OPTION_PALETTES[2] },
+      { label: 'مثلث', emoji: '🔺', audioUrl: `${QUIZ_AUDIO_BASE}/q3_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: 'دائرة', emoji: '⚪', audioUrl: `${QUIZ_AUDIO_BASE}/q3_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: 'مربع', emoji: '🟦', audioUrl: `${QUIZ_AUDIO_BASE}/q3_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
-    correctIndex: 2,
-    answerLabel: 'الدائرة',
+    correctIndex: 1,
+    answerLabel: 'دائرة',
     questionAudio: `${QUIZ_AUDIO_BASE}/q3_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q3_answer.mp3`,
     praiseAudio: QUIZ_PRAISE.bravo,
@@ -104,11 +109,11 @@ const SMART_QUIZ_QUESTIONS: ReadonlyArray<SmartQuizQuestion> = [
     question: 'أيّ حيوان يطير في السماء؟',
     icon: '☁️',
     options: [
-      { label: 'العصفور', emoji: '🐦', bgClass: OPTION_PALETTES[0] },
-      { label: 'السمكة', emoji: '🐟', bgClass: OPTION_PALETTES[1] },
-      { label: 'السلحفاة', emoji: '🐢', bgClass: OPTION_PALETTES[2] },
+      { label: 'السمكة', emoji: '🐟', audioUrl: `${QUIZ_AUDIO_BASE}/q4_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: 'الدجاجة', emoji: '🐔', audioUrl: `${QUIZ_AUDIO_BASE}/q4_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: 'العصفور', emoji: '🐦', audioUrl: `${QUIZ_AUDIO_BASE}/q4_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
-    correctIndex: 0,
+    correctIndex: 2,
     answerLabel: 'العصفور',
     questionAudio: `${QUIZ_AUDIO_BASE}/q4_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q4_answer.mp3`,
@@ -117,14 +122,14 @@ const SMART_QUIZ_QUESTIONS: ReadonlyArray<SmartQuizQuestion> = [
   },
   {
     id: 5,
-    question: 'ما معنى كلمة Big بالإنجليزية؟',
+    question: 'ما معنى كلمة Big؟',
     icon: '🔤',
     options: [
-      { label: 'صغير', emoji: '🐜', bgClass: OPTION_PALETTES[0] },
-      { label: 'كبير', emoji: '🐘', bgClass: OPTION_PALETTES[1] },
-      { label: 'سريع', emoji: '⚡', bgClass: OPTION_PALETTES[2] },
+      { label: 'طويل', emoji: '🦒', audioUrl: `${QUIZ_AUDIO_BASE}/q5_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: 'صغير', emoji: '🐜', audioUrl: `${QUIZ_AUDIO_BASE}/q5_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: 'كبير', emoji: '🐘', audioUrl: `${QUIZ_AUDIO_BASE}/q5_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
-    correctIndex: 1,
+    correctIndex: 2,
     answerLabel: 'كبير',
     questionAudio: `${QUIZ_AUDIO_BASE}/q5_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q5_answer.mp3`,
@@ -133,15 +138,15 @@ const SMART_QUIZ_QUESTIONS: ReadonlyArray<SmartQuizQuestion> = [
   },
   {
     id: 6,
-    question: 'ما هو الرقم الذي يأتي بعد الرقم 9؟',
+    question: 'ما هو الرقم الذي يأتي بعد 9؟',
     icon: '🔢',
     options: [
-      { label: 'الرقم 8', emoji: '8️⃣', bgClass: OPTION_PALETTES[0] },
-      { label: 'الرقم 10', emoji: '🔟', bgClass: OPTION_PALETTES[1] },
-      { label: 'الرقم 7', emoji: '7️⃣', bgClass: OPTION_PALETTES[2] },
+      { label: '7', emoji: '7️⃣', audioUrl: `${QUIZ_AUDIO_BASE}/q6_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: '8', emoji: '8️⃣', audioUrl: `${QUIZ_AUDIO_BASE}/q6_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: '10', emoji: '🔟', audioUrl: `${QUIZ_AUDIO_BASE}/q6_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
-    correctIndex: 1,
-    answerLabel: 'الرقم 10',
+    correctIndex: 2,
+    answerLabel: '10',
     questionAudio: `${QUIZ_AUDIO_BASE}/q6_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q6_answer.mp3`,
     praiseAudio: QUIZ_PRAISE.creative,
@@ -149,30 +154,30 @@ const SMART_QUIZ_QUESTIONS: ReadonlyArray<SmartQuizQuestion> = [
   },
   {
     id: 7,
-    question: 'بماذا نقصّ الورق؟',
+    question: 'ماذا نستخدم لقصّ الورق؟',
     icon: '📄',
     options: [
-      { label: 'بالمقص', emoji: '✂️', bgClass: OPTION_PALETTES[0] },
-      { label: 'بالمسطرة', emoji: '📏', bgClass: OPTION_PALETTES[1] },
-      { label: 'بالفرشاة', emoji: '🖌️', bgClass: OPTION_PALETTES[2] },
+      { label: 'مقص', emoji: '✂️', audioUrl: `${QUIZ_AUDIO_BASE}/q7_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: 'سكين', emoji: '🔪', audioUrl: `${QUIZ_AUDIO_BASE}/q7_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: 'ملعقة', emoji: '🥄', audioUrl: `${QUIZ_AUDIO_BASE}/q7_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
     correctIndex: 0,
-    answerLabel: 'بالمقص',
+    answerLabel: 'مقص',
     questionAudio: `${QUIZ_AUDIO_BASE}/q7_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q7_answer.mp3`,
-    praiseAudio: QUIZ_PRAISE.bravo,
-    praiseText: 'أحسنتم!',
+    praiseAudio: QUIZ_PRAISE.creative,
+    praiseText: 'أبدعتم!',
   },
   {
     id: 8,
     question: 'أيّ حيوان يقفز كثيراً؟',
     icon: '🌿',
     options: [
-      { label: 'الحلزون', emoji: '🐌', bgClass: OPTION_PALETTES[0] },
-      { label: 'الأرنب', emoji: '🐇', bgClass: OPTION_PALETTES[1] },
-      { label: 'الفيل', emoji: '🐘', bgClass: OPTION_PALETTES[2] },
+      { label: 'الأرنب', emoji: '🐇', audioUrl: `${QUIZ_AUDIO_BASE}/q8_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: 'الحصان', emoji: '🐴', audioUrl: `${QUIZ_AUDIO_BASE}/q8_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: 'البقرة', emoji: '🐄', audioUrl: `${QUIZ_AUDIO_BASE}/q8_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
-    correctIndex: 1,
+    correctIndex: 0,
     answerLabel: 'الأرنب',
     questionAudio: `${QUIZ_AUDIO_BASE}/q8_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q8_answer.mp3`,
@@ -181,47 +186,47 @@ const SMART_QUIZ_QUESTIONS: ReadonlyArray<SmartQuizQuestion> = [
   },
   {
     id: 9,
-    question: 'في أي فصل يتساقط الثلج؟',
+    question: 'أيّ فصلٍ فيه ثلج؟',
     icon: '⛄',
     options: [
-      { label: 'الصيف', emoji: '☀️', bgClass: OPTION_PALETTES[0] },
-      { label: 'الربيع', emoji: '🌸', bgClass: OPTION_PALETTES[1] },
-      { label: 'الشتاء', emoji: '❄️', bgClass: OPTION_PALETTES[2] },
+      { label: 'الصيف', emoji: '☀️', audioUrl: `${QUIZ_AUDIO_BASE}/q9_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: 'الخريف', emoji: '🍂', audioUrl: `${QUIZ_AUDIO_BASE}/q9_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: 'الشتاء', emoji: '❄️', audioUrl: `${QUIZ_AUDIO_BASE}/q9_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
     correctIndex: 2,
     answerLabel: 'الشتاء',
     questionAudio: `${QUIZ_AUDIO_BASE}/q9_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q9_answer.mp3`,
-    praiseAudio: QUIZ_PRAISE.culture,
-    praiseText: 'أنت مليء بالثقافة!',
+    praiseAudio: QUIZ_PRAISE.specialStudent,
+    praiseText: 'أنت طالبٌ مميّز!',
   },
   {
     id: 10,
-    question: 'ما معنى كلمة Happy بالإنجليزية؟',
+    question: 'ما معنى كلمة Happy؟',
     icon: '🌟',
     options: [
-      { label: 'حزين', emoji: '😢', bgClass: OPTION_PALETTES[0] },
-      { label: 'سعيد', emoji: '😊', bgClass: OPTION_PALETTES[1] },
-      { label: 'نائم', emoji: '😴', bgClass: OPTION_PALETTES[2] },
+      { label: 'حزين', emoji: '😢', audioUrl: `${QUIZ_AUDIO_BASE}/q10_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: 'غاضب', emoji: '😠', audioUrl: `${QUIZ_AUDIO_BASE}/q10_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: 'سعيد', emoji: '😊', audioUrl: `${QUIZ_AUDIO_BASE}/q10_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
-    correctIndex: 1,
+    correctIndex: 2,
     answerLabel: 'سعيد',
     questionAudio: `${QUIZ_AUDIO_BASE}/q10_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q10_answer.mp3`,
-    praiseAudio: QUIZ_PRAISE.englishKing,
-    praiseText: 'أنت ملك الإنجليزية!',
+    praiseAudio: QUIZ_PRAISE.mashallah,
+    praiseText: 'نعم! ما شاء الله!',
   },
   {
     id: 11,
-    question: 'كان معك 5 حبات حلوى وأكلت 3، كم بقي؟',
+    question: 'إذا كان لديك 3 حبات حلوى وأكلت 1، كم يبقى معك؟',
     icon: '🍬',
     options: [
-      { label: 'حبتان (2)', emoji: '🍬', bgClass: OPTION_PALETTES[0] },
-      { label: '4 حبات', emoji: '🍭', bgClass: OPTION_PALETTES[1] },
-      { label: '1 حبة', emoji: '🍫', bgClass: OPTION_PALETTES[2] },
+      { label: 'أربع حبات', emoji: '🍬', audioUrl: `${QUIZ_AUDIO_BASE}/q11_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: 'حبتان', emoji: '🍭', audioUrl: `${QUIZ_AUDIO_BASE}/q11_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: 'ثلاث حبات', emoji: '🍫', audioUrl: `${QUIZ_AUDIO_BASE}/q11_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
-    correctIndex: 0,
-    answerLabel: 'حبتان (2)',
+    correctIndex: 1,
+    answerLabel: 'حبتان',
     questionAudio: `${QUIZ_AUDIO_BASE}/q11_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q11_answer.mp3`,
     praiseAudio: QUIZ_PRAISE.veryGood,
@@ -229,14 +234,14 @@ const SMART_QUIZ_QUESTIONS: ReadonlyArray<SmartQuizQuestion> = [
   },
   {
     id: 12,
-    question: 'ماذا يحدث للماء إذا وضعناه في الفريزر؟',
+    question: 'ماذا يحدث للماء في الفريزر؟',
     icon: '💧',
     options: [
-      { label: 'يتبخّر', emoji: '💨', bgClass: OPTION_PALETTES[0] },
-      { label: 'يتجمّد', emoji: '🧊', bgClass: OPTION_PALETTES[1] },
-      { label: 'يغلي', emoji: '🔥', bgClass: OPTION_PALETTES[2] },
+      { label: 'يصبح ساخناً', emoji: '🔥', audioUrl: `${QUIZ_AUDIO_BASE}/q12_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: 'يختفي', emoji: '💨', audioUrl: `${QUIZ_AUDIO_BASE}/q12_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: 'يتجمّد', emoji: '🧊', audioUrl: `${QUIZ_AUDIO_BASE}/q12_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
-    correctIndex: 1,
+    correctIndex: 2,
     answerLabel: 'يتجمّد',
     questionAudio: `${QUIZ_AUDIO_BASE}/q12_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q12_answer.mp3`,
@@ -245,9 +250,7 @@ const SMART_QUIZ_QUESTIONS: ReadonlyArray<SmartQuizQuestion> = [
   },
 ];
 
-const CONFETTI_PIECES = [
-  '🎉', '⭐', '🌟', '✨', '🎈', '🎊', '🏆', '💫',
-];
+const CONFETTI_PIECES = ['🎉', '⭐', '🌟', '✨', '🎈', '🎊', '🏆', '💫'];
 
 type QuizPhase = 'intro' | 'playing' | 'result';
 
@@ -279,6 +282,7 @@ export default function SmartKidsQuizPage() {
   }
 
   const intervalRef = useRef<number | null>(null);
+  const remainingRef = useRef<number>(TIMER_SECONDS);
 
   const clearTimerInterval = useCallback(() => {
     if (intervalRef.current !== null) {
@@ -287,6 +291,14 @@ export default function SmartKidsQuizPage() {
     }
   }, []);
 
+  // إطلاق التنبيه الصوتي (10 ثوانٍ / 5 ثوانٍ) فقط بعد رسم الرقم المطابق فعلياً في DOM الشاشة
+  useEffect(() => {
+    if (phase === 'playing' && audioPhase === 'answering' && !reveal) {
+      if (timeLeft === 10 || timeLeft === 5) {
+        audioRef.current?.notifyTimerSecond(timeLeft);
+      }
+    }
+  }, [phase, audioPhase, timeLeft, reveal]);
   // إيقاف فوري لكل الأصوات والمؤقت عند مغادرة الصفحة (cleanup on unmount)
   useEffect(() => {
     return () => {
@@ -316,12 +328,12 @@ export default function SmartKidsQuizPage() {
       setReveal(null);
       setShowConfetti(false);
       setAudioPhase('reading');
+      remainingRef.current = TIMER_SECONDS;
       setTimeLeft(TIMER_SECONDS);
 
       const q = SMART_QUIZ_QUESTIONS[idx];
       if (!q) return;
 
-      // المرحلة 1 -> المرحلة 2: قراءة السؤال والمؤقت 25s مجمّد والتكتكة صامتة -> onended -> إشارة البدء -> عد تنازلي 25s + تكتكة
       const questionUrls = includeCountdown
         ? [QUIZ_SFX.countdown321, q.questionAudio]
         : [q.questionAudio];
@@ -330,21 +342,23 @@ export default function SmartKidsQuizPage() {
         questionUrls,
         onReadingStart: () => {
           setAudioPhase('reading');
+          remainingRef.current = TIMER_SECONDS;
           setTimeLeft(TIMER_SECONDS);
         },
         onTimerStart: () => {
           setAudioPhase('answering');
+          remainingRef.current = TIMER_SECONDS;
           setTimeLeft(TIMER_SECONDS);
           clearTimerInterval();
           intervalRef.current = window.setInterval(() => {
-            setTimeLeft((prev) => {
-              if (prev <= 1) {
-                clearTimerInterval();
-                handleRevealTimeout(q);
-                return 0;
-              }
-              return prev - 1;
-            });
+            const next = remainingRef.current - 1;
+            remainingRef.current = next;
+            setTimeLeft(next);
+            if (next <= 0) {
+              clearTimerInterval();
+              handleRevealTimeout(q);
+              return;
+            }
           }, 1000);
         },
       });
@@ -364,21 +378,23 @@ export default function SmartKidsQuizPage() {
     clearTimerInterval();
     setAudioPhase('revealed');
 
+    const tappedOption = currentQuestion.options[optionIdx];
     const isCorrect = optionIdx === currentQuestion.correctIndex;
+
     if (isCorrect) {
       setScore((prev) => prev + 1);
       setReveal({ status: 'correct', pickedIndex: optionIdx });
       setShowConfetti(true);
       audioRef.current?.playAnswerEvaluation({
         isCorrect: true,
-        resultVoiceUrl: currentQuestion.answerAudio,
+        tappedOptionVoiceUrl: tappedOption?.audioUrl,
         praiseUrl: currentQuestion.praiseAudio,
       });
     } else {
       setReveal({ status: 'wrong', pickedIndex: optionIdx });
       audioRef.current?.playAnswerEvaluation({
         isCorrect: false,
-        resultVoiceUrl: currentQuestion.answerAudio,
+        tappedOptionVoiceUrl: tappedOption?.audioUrl,
       });
     }
   };
@@ -398,7 +414,8 @@ export default function SmartKidsQuizPage() {
   };
 
   const handleReplayQuestionAudio = () => {
-    audioRef.current?.playClip(currentQuestion.questionAudio);
+    if (reveal) return;
+    startQuestionRound(qIndex, false);
   };
 
   if (guard.loading) {
@@ -492,7 +509,7 @@ export default function SmartKidsQuizPage() {
         </div>
       </div>
 
-      {/* INTRO PHASE (لا تشغيل تلقائي عند فتح الصفحة) */}
+      {/* INTRO PHASE */}
       {phase === 'intro' && (
         <section
           data-testid="smart-quiz-intro"
@@ -506,7 +523,7 @@ export default function SmartKidsQuizPage() {
               هل أنت مستعد لتحدي الذكاء والمرح؟
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              استمع إلى صوت المعلّقة أولاً، ثم فكّر قبل انتهاء مؤقّت الـ 25 ثانية، واجمع 12 نجمة لتصبح من أبطال التفكير!
+              استمع إلى السؤال والخيارات الثلاثة أولاً، ثم اختر الجواب الصحيح قبل انتهاء مؤقّت الـ 25 ثانية!
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
@@ -514,10 +531,10 @@ export default function SmartKidsQuizPage() {
               12 سؤالاً ممتعاً
             </span>
             <span className="px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300">
-              مؤقّت 25 ثانية
+              مؤقّت 25 ثانية متزامن
             </span>
             <span className="px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
-              صوت بشري فصيح
+              نطق فوري للخيار المختار
             </span>
           </div>
           <button
@@ -551,7 +568,7 @@ export default function SmartKidsQuizPage() {
             </div>
           )}
 
-          {/* Top Bar: Progress + Circular 10s Timer */}
+          {/* Top Bar: Progress + Phase Badge + Circular 25s Timer */}
           <div className="flex items-center justify-between gap-3">
             <div className="space-y-1">
               <span
@@ -577,16 +594,23 @@ export default function SmartKidsQuizPage() {
             ) : audioPhase === 'answering' ? (
               <span
                 data-testid="audio-phase-answering"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200 text-xs font-black"
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-black ${
+                  timeLeft <= 5
+                    ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-200 animate-pulse'
+                    : timeLeft <= 10
+                      ? 'bg-orange-100 text-orange-900 dark:bg-orange-950/60 dark:text-orange-200'
+                      : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200'
+                }`}
               >
-                <span>ابدأ التفكير!</span>
+                <span>{timeLeft <= 5 ? 'تبقّى 5 ثوانٍ!' : timeLeft <= 10 ? '10 ثوانٍ!' : 'ابدأ التفكير!'}</span>
               </span>
             ) : null}
 
-            {/* Circular 25s Countdown Timer (frozen during reading) */}
+            {/* Circular 25s Countdown Timer */}
             <div
               data-testid="smart-quiz-timer"
               data-phase={audioPhase}
+              data-remaining={timeLeft}
               className="relative w-16 h-16 flex items-center justify-center shrink-0"
               aria-label={`الوقت المتبقي ${formatLatinNumber(timeLeft)} ثانية`}
             >
@@ -652,18 +676,20 @@ export default function SmartKidsQuizPage() {
             >
               {currentQuestion.question}
             </h2>
-            <button
-              type="button"
-              data-testid="smart-quiz-replay-btn"
-              onClick={handleReplayQuestionAudio}
-              className="min-h-[44px] px-4 py-2 rounded-2xl bg-violet-50 hover:bg-violet-100 dark:bg-violet-950/50 text-violet-700 dark:text-violet-200 text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer"
-            >
-              <Volume2 className="w-4 h-4 shrink-0" />
-              <span>إعادة سماع السؤال</span>
-            </button>
+            {!reveal && (
+              <button
+                type="button"
+                data-testid="smart-quiz-replay-btn"
+                onClick={handleReplayQuestionAudio}
+                className="min-h-[44px] px-4 py-2 rounded-2xl bg-violet-50 hover:bg-violet-100 dark:bg-violet-950/50 text-violet-700 dark:text-violet-200 text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer"
+              >
+                <Volume2 className="w-4 h-4 shrink-0" />
+                <span>إعادة سماع السؤال والخيارات</span>
+              </button>
+            )}
           </div>
 
-          {/* 3 Large High-Contrast Rounded/Circular Options (Touch target > 64px) */}
+          {/* 3 Large High-Contrast Options (Exact Spoken Order 1, 2, 3) */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {currentQuestion.options.map((opt, idx) => {
               const isCorrect = idx === currentQuestion.correctIndex;
@@ -675,7 +701,7 @@ export default function SmartKidsQuizPage() {
                     'bg-emerald-100 border-emerald-600 text-emerald-950 dark:bg-emerald-950/60 dark:border-emerald-400 dark:text-emerald-100 ring-2 ring-emerald-400';
                 } else if (isPicked) {
                   cardClass =
-                    'bg-rose-100 border-rose-500 text-rose-950 dark:bg-rose-950/60 dark:border-rose-400 dark:text-rose-100 opacity-90';
+                    'bg-rose-100 border-rose-500 text-rose-950 dark:bg-rose-950/60 dark:border-rose-400 dark:text-rose-100 ring-2 ring-rose-400';
                 } else {
                   cardClass =
                     'bg-slate-100 border-slate-200 text-slate-400 dark:bg-slate-800 dark:border-slate-700 opacity-60';
@@ -688,12 +714,16 @@ export default function SmartKidsQuizPage() {
                   type="button"
                   disabled={Boolean(reveal)}
                   data-testid={`smart-quiz-option-${idx + 1}`}
+                  data-audio={opt.audioUrl}
+                  data-label={opt.label}
+                  data-picked={isPicked ? 'true' : 'false'}
+                  data-correct={reveal ? (isCorrect ? 'true' : 'false') : undefined}
                   onClick={() => handleSelectOption(idx)}
-                  className={`min-h-[84px] p-4 rounded-3xl border-2 font-black transition-all flex flex-col items-center justify-center gap-1.5 shadow-xs cursor-pointer disabled:cursor-default active:scale-95 ${cardClass}`}
+                  className={`min-h-[88px] p-4 rounded-3xl border-2 font-black transition-all flex flex-col items-center justify-center gap-1.5 shadow-xs cursor-pointer disabled:cursor-default active:scale-95 ${cardClass}`}
                 >
                   <span
                     dir="ltr"
-                    className="w-7 h-7 rounded-full bg-white/80 dark:bg-slate-900/60 text-slate-800 dark:text-white text-xs font-black inline-flex items-center justify-center shadow-2xs"
+                    className="w-7 h-7 rounded-full bg-white/85 dark:bg-slate-900/60 text-slate-800 dark:text-white text-xs font-black inline-flex items-center justify-center shadow-2xs"
                   >
                     {formatLatinNumber(idx + 1)}
                   </span>

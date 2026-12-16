@@ -350,6 +350,7 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
     mathAudioRef.current = createQuizAudioController();
   }
   const mathIntervalRef = useRef<number | null>(null);
+  const mathRemainingRef = useRef<number>(MATH_QUESTION_TIMER_SECONDS);
 
   const clearMathInterval = useCallback(() => {
     if (mathIntervalRef.current !== null) {
@@ -477,7 +478,18 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
     };
   }, [clearMathInterval]);
 
-  // التسلسل الموحد لتمارين الرياضيات في كراس العطلة: قراءة السؤال (25s مجمّد) -> onended -> إشارة البدء -> عد 25s + تكتكة
+  // إطلاق التنبيه الصوتي (10 ثوانٍ / 5 ثوانٍ) فقط بعد رسم الرقم المطابق فعلياً في DOM الشاشة
+  useEffect(() => {
+    if (
+      view === 'quiz' &&
+      isMathLesson &&
+      mathAudioPhase === 'answering' &&
+      !locked &&
+      (mathTimerLeft === 10 || mathTimerLeft === 5)
+    ) {
+      mathAudioRef.current?.notifyTimerSecond(mathTimerLeft);
+    }
+  }, [view, isMathLesson, mathAudioPhase, mathTimerLeft, locked]);
   useEffect(() => {
     if (view !== 'quiz' || !isMathLesson || !currentQuestion) {
       clearMathInterval();
@@ -495,27 +507,29 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
       onReadingStart: () => {
         if (cancelled) return;
         setMathAudioPhase('reading');
+        mathRemainingRef.current = MATH_QUESTION_TIMER_SECONDS;
         setMathTimerLeft(MATH_QUESTION_TIMER_SECONDS);
       },
       onTimerStart: () => {
         if (cancelled) return;
         setMathAudioPhase('answering');
+        mathRemainingRef.current = MATH_QUESTION_TIMER_SECONDS;
         setMathTimerLeft(MATH_QUESTION_TIMER_SECONDS);
         clearMathInterval();
         mathIntervalRef.current = window.setInterval(() => {
-          setMathTimerLeft((prev) => {
-            if (prev <= 1) {
-              clearMathInterval();
-              setMathAudioPhase('revealed');
-              mathAudioRef.current?.playAnswerEvaluation({
-                isCorrect: false,
-                resultVoiceUrl: QUIZ_SFX.mathResultReveal,
-              });
-              setFeedback({ ok: false, text: 'انتهى الوقت! أعد المحاولة يا بطل.' });
-              return 0;
-            }
-            return prev - 1;
-          });
+          const next = mathRemainingRef.current - 1;
+          mathRemainingRef.current = next;
+          setMathTimerLeft(next);
+          if (next <= 0) {
+            clearMathInterval();
+            setMathAudioPhase('revealed');
+            mathAudioRef.current?.playAnswerEvaluation({
+              isCorrect: false,
+              resultVoiceUrl: QUIZ_SFX.mathResultReveal,
+            });
+            setFeedback({ ok: false, text: 'انتهى الوقت! أعد المحاولة يا بطل.' });
+            return;
+          }
         }, 1000);
       },
     });
