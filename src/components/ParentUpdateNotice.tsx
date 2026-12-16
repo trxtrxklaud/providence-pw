@@ -1,14 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { RefreshCw, Sparkles, X } from 'lucide-react';
+import { forceUpdate } from '../lib/forceUpdate';
 import {
   APP_BUILD_ID,
-  applyPwaUpdate,
   isPwaUpdateAvailable,
   subscribePwaUpdate,
+  triggerSwUpdate,
 } from './PwaUpdatePrompt';
 
 const NOTICE_SEEN_KEY = 'parent_update_notice_seen';
-const RELOAD_GUARD_KEY = 'pwa_update_reloaded';
+const FALLBACK_TIMEOUT_MS = 3000;
 
 function isAlreadySeen(): boolean {
   if (typeof window === 'undefined') return true;
@@ -32,11 +33,21 @@ export const ParentUpdateNotice: React.FC = () => {
   const [visible, setVisible] = useState<boolean>(() => !isAlreadySeen());
   const [pwaBannerActive, setPwaBannerActive] = useState<boolean>(() => isPwaUpdateAvailable());
   const [updating, setUpdating] = useState(false);
+  const [fallbackVisible, setFallbackVisible] = useState(false);
+  const fallbackTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     return subscribePwaUpdate(() => {
       setPwaBannerActive(isPwaUpdateAvailable());
     });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (fallbackTimerRef.current !== null) {
+        window.clearTimeout(fallbackTimerRef.current);
+      }
+    };
   }, []);
 
   if (!visible || pwaBannerActive) {
@@ -48,28 +59,28 @@ export const ParentUpdateNotice: React.FC = () => {
     setVisible(false);
   };
 
-  const handleUpdateNow = async () => {
+  const onUpdate = async () => {
+    if (updating) return;
     setUpdating(true);
-    markSeen();
-    try {
-      if (isPwaUpdateAvailable()) {
-        await applyPwaUpdate();
-        return;
-      }
-      if (typeof window !== 'undefined') {
-        try {
-          if (window.sessionStorage.getItem(RELOAD_GUARD_KEY) === '1') {
-            setVisible(false);
-            return;
-          }
-          window.sessionStorage.setItem(RELOAD_GUARD_KEY, '1');
-        } catch {
-          // ignore
-        }
-        window.location.reload();
-      }
-    } finally {
+    setFallbackVisible(false);
+
+    if (fallbackTimerRef.current !== null) {
+      window.clearTimeout(fallbackTimerRef.current);
+    }
+    fallbackTimerRef.current = window.setTimeout(() => {
       setUpdating(false);
+      setFallbackVisible(true);
+    }, FALLBACK_TIMEOUT_MS);
+
+    try {
+      await triggerSwUpdate();
+    } catch {
+      // المتابعة إلى forceUpdate
+    }
+    try {
+      await forceUpdate();
+    } catch {
+      window.location.reload();
     }
   };
 
@@ -99,8 +110,9 @@ export const ParentUpdateNotice: React.FC = () => {
         <button
           type="button"
           onClick={handleDismiss}
+          disabled={updating}
           aria-label="إغلاق الرسالة"
-          className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0"
+          className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer shrink-0 disabled:opacity-60"
         >
           <X className="w-4 h-4" />
         </button>
@@ -118,8 +130,9 @@ export const ParentUpdateNotice: React.FC = () => {
         </button>
         <button
           type="button"
-          onClick={() => void handleUpdateNow()}
+          onClick={() => void onUpdate()}
           disabled={updating}
+          aria-busy={updating}
           data-testid="parent-update-notice-refresh"
           className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#c42e75] hover:bg-[#a92463] text-white text-xs font-extrabold shadow-xs transition-colors cursor-pointer disabled:opacity-60"
         >
@@ -127,6 +140,25 @@ export const ParentUpdateNotice: React.FC = () => {
           <span>{updating ? 'جارٍ التحديث...' : 'تحديث الآن'}</span>
         </button>
       </div>
+
+      {fallbackVisible && (
+        <div
+          data-testid="parent-update-fallback-msg"
+          className="mt-3 pt-2.5 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2"
+        >
+          <p className="text-[11px] font-bold text-amber-800 dark:text-amber-300">
+            تعذر التحديث التلقائي. أغلق التطبيق وافتحه مرة واحدة.
+          </p>
+          <button
+            type="button"
+            data-testid="parent-update-manual-reload"
+            onClick={() => window.location.reload()}
+            className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 text-white text-[11px] font-bold shrink-0 cursor-pointer"
+          >
+            إعادة تحميل
+          </button>
+        </div>
+      )}
     </section>
   );
 };
