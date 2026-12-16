@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   formatChoiceForSpeech,
-  prepareTextForArabicSpeech,
-  splitIntoSpeechSegments,
+  formatChoiceForSpeechAsync,
+  prepareTextForArabicSpeechAsync,
+  splitIntoSpeechSegmentsAsync,
 } from '../utils/pronunciation';
 
-export const ARABIC_TTS_RATE = 0.78;
+export const ARABIC_TTS_RATE = 0.76;
 export const ARABIC_TTS_PITCH = 1.0;
 export const ARABIC_TTS_VOLUME = 1.0;
 export const SENTENCE_PAUSE_MS = 250;
@@ -94,6 +95,7 @@ export interface ArabicSpeechController {
   speakPrompt: (prompt: string) => void;
   speakChoices: (choices: string[]) => void;
   speakAll: (prompt: string, choices?: string[]) => void;
+  speakLines: (lines: string[]) => void;
   stop: () => void;
 }
 
@@ -175,9 +177,13 @@ export function useArabicSpeech(): ArabicSpeechController {
   }, [clearScheduledTimer]);
 
   const speakQueue = useCallback(
-    (items: SpeechQueueItem[]) => {
+    (items: SpeechQueueItem[], targetSession: number) => {
+      if (sessionRef.current !== targetSession) return;
       const validItems = items.filter((it) => it.text.trim().length > 0);
-      if (validItems.length === 0) return;
+      if (validItems.length === 0) {
+        setSpeaking(false);
+        return;
+      }
 
       if (
         typeof window === 'undefined' ||
@@ -191,8 +197,6 @@ export function useArabicSpeech(): ArabicSpeechController {
       if (!voice) return;
 
       const synth = window.speechSynthesis;
-      sessionRef.current += 1;
-      const currentSession = sessionRef.current;
       clearScheduledTimer();
 
       try {
@@ -205,7 +209,7 @@ export function useArabicSpeech(): ArabicSpeechController {
       const targetLang = normalized.startsWith('ar-tn') ? 'ar-TN' : voice.lang;
 
       const playAt = (index: number) => {
-        if (sessionRef.current !== currentSession) return;
+        if (sessionRef.current !== targetSession) return;
         const item = validItems[index];
         if (!item) {
           utteranceRef.current = null;
@@ -221,13 +225,13 @@ export function useArabicSpeech(): ArabicSpeechController {
         utterance.volume = ARABIC_TTS_VOLUME;
 
         utterance.onstart = () => {
-          if (sessionRef.current === currentSession) {
+          if (sessionRef.current === targetSession) {
             setSpeaking(true);
           }
         };
 
         utterance.onend = () => {
-          if (sessionRef.current !== currentSession) return;
+          if (sessionRef.current !== targetSession) return;
           const nextIndex = index + 1;
           if (nextIndex >= validItems.length) {
             utteranceRef.current = null;
@@ -242,7 +246,7 @@ export function useArabicSpeech(): ArabicSpeechController {
         };
 
         utterance.onerror = () => {
-          if (sessionRef.current === currentSession) {
+          if (sessionRef.current === targetSession) {
             utteranceRef.current = null;
             setSpeaking(false);
           }
@@ -260,12 +264,15 @@ export function useArabicSpeech(): ArabicSpeechController {
 
   const speakPrompt = useCallback(
     (prompt: string) => {
-      const segments = splitIntoSpeechSegments(prompt);
-      const queue: SpeechQueueItem[] = segments.map((seg, idx) => ({
-        text: seg,
-        pauseAfterMs: idx < segments.length - 1 ? SENTENCE_PAUSE_MS : 0,
-      }));
-      speakQueue(queue);
+      sessionRef.current += 1;
+      const mySession = sessionRef.current;
+      void splitIntoSpeechSegmentsAsync(prompt).then((segments) => {
+        const queue: SpeechQueueItem[] = segments.map((seg, idx) => ({
+          text: seg,
+          pauseAfterMs: idx < segments.length - 1 ? SENTENCE_PAUSE_MS : 0,
+        }));
+        speakQueue(queue, mySession);
+      });
     },
     [speakQueue],
   );
@@ -274,43 +281,69 @@ export function useArabicSpeech(): ArabicSpeechController {
     (choices: string[]) => {
       const cleanChoices = choices.map((c) => c.trim()).filter(Boolean);
       if (!cleanChoices.length) return;
-      const queue: SpeechQueueItem[] = cleanChoices.map((choice, idx) => ({
-        text: formatChoiceForSpeech(idx, choice),
-        pauseAfterMs: idx < cleanChoices.length - 1 ? BETWEEN_CHOICES_PAUSE_MS : 0,
-      }));
-      speakQueue(queue);
+      sessionRef.current += 1;
+      const mySession = sessionRef.current;
+      void Promise.all(
+        cleanChoices.map((choice, idx) => formatChoiceForSpeechAsync(idx, choice)),
+      ).then((formatted) => {
+        const queue: SpeechQueueItem[] = formatted.map((text, idx) => ({
+          text,
+          pauseAfterMs: idx < formatted.length - 1 ? BETWEEN_CHOICES_PAUSE_MS : 0,
+        }));
+        speakQueue(queue, mySession);
+      });
     },
     [speakQueue],
   );
 
   const speakAll = useCallback(
     (prompt: string, choices?: string[]) => {
-      const promptSegments = splitIntoSpeechSegments(prompt);
+      sessionRef.current += 1;
+      const mySession = sessionRef.current;
       const cleanChoices = (choices ?? []).map((c) => c.trim()).filter(Boolean);
-      const queue: SpeechQueueItem[] = [];
 
-      promptSegments.forEach((seg, idx) => {
-        const isLastPrompt = idx === promptSegments.length - 1;
-        queue.push({
-          text: seg,
-          pauseAfterMs: isLastPrompt
-            ? cleanChoices.length > 0
-              ? PROMPT_TO_CHOICES_PAUSE_MS
-              : 0
-            : SENTENCE_PAUSE_MS,
+      void (async () => {
+        const promptSegments = await splitIntoSpeechSegmentsAsync(prompt);
+        const queue: SpeechQueueItem[] = [];
+
+        promptSegments.forEach((seg, idx) => {
+          const isLastPrompt = idx === promptSegments.length - 1;
+          queue.push({
+            text: seg,
+            pauseAfterMs: isLastPrompt
+              ? cleanChoices.length > 0
+                ? PROMPT_TO_CHOICES_PAUSE_MS
+                : 0
+              : SENTENCE_PAUSE_MS,
+          });
         });
-      });
 
-      cleanChoices.forEach((choice, idx) => {
-        const formatted = formatChoiceForSpeech(idx, choice);
-        const text = formatted || prepareTextForArabicSpeech(choice);
-        queue.push({
-          text,
-          pauseAfterMs: idx < cleanChoices.length - 1 ? BETWEEN_CHOICES_PAUSE_MS : 0,
-        });
-      });
+        for (let idx = 0; idx < cleanChoices.length; idx += 1) {
+          const formatted = await formatChoiceForSpeechAsync(idx, cleanChoices[idx]);
+          const text = formatted || (await prepareTextForArabicSpeechAsync(cleanChoices[idx]));
+          queue.push({
+            text,
+            pauseAfterMs: idx < cleanChoices.length - 1 ? BETWEEN_CHOICES_PAUSE_MS : 0,
+          });
+        }
 
-      speakQueue(queue);
+        speakQueue(queue, mySession);
+      })();
+    },
+    [speakQueue],
+  );
+
+  const speakLines = useCallback(
+    (lines: string[]) => {
+      const clean = lines.map((l) => l.trim()).filter(Boolean);
+      if (!clean.length) return;
+      sessionRef.current += 1;
+      const mySession = sessionRef.current;
+      const queue: SpeechQueueItem[] = clean.map((text, idx) => ({
+        text,
+        pauseAfterMs: idx < clean.length - 1 ? SENTENCE_PAUSE_MS : 0,
+      }));
+      speakQueue(queue, mySession);
     },
     [speakQueue],
   );
@@ -322,6 +355,7 @@ export function useArabicSpeech(): ArabicSpeechController {
     speakPrompt,
     speakChoices,
     speakAll,
+    speakLines,
     stop,
   };
 }

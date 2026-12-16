@@ -280,6 +280,32 @@ export default function KidsMaterialsPage() {
         </>
       ) : null}
 
+      {childId ? (
+        <section
+          data-testid="national-anthem-section"
+          className="bg-gradient-to-l from-rose-50 to-white dark:from-rose-950/30 dark:to-slate-800 rounded-3xl p-5 border border-rose-200/80 dark:border-rose-800/50 shadow-xs space-y-3"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-black text-slate-900 dark:text-white">
+                🇹🇳 تحية العلم — النشيد الوطني
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                أَقف احترامًا لعلم بلادي تونس وأُنشد النشيد الوطني «حماة الحمى» (متاح لجميع المستويات)
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            data-testid="card-national-anthem"
+            onClick={() => navigate(`${basePath}/${childId}/anthem`)}
+            className="min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 bg-[#e70013] hover:bg-[#c20010] text-white text-xs font-extrabold rounded-2xl shadow-xs transition-colors cursor-pointer"
+          >
+            <span>النشيد الوطني</span>
+          </button>
+        </section>
+      ) : null}
+
       {firstYearAllowed && childId ? (
         <section
           data-testid="first-year-exclusive-section"
