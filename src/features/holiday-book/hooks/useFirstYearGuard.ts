@@ -6,6 +6,11 @@ import {
 } from '../../../modules/kids/art/useVerifiedKidsChild';
 import type { ChildCard } from '../../../services/parentApi';
 import { FIRST_YEAR_LEVEL_ID } from '../utils/latinDigits';
+import {
+  EMPTY_HOLIDAY_BOOK_OVERLAY,
+  normalizeOverlayState,
+  type HolidayBookOverlayState,
+} from '../api/holidayBookApi';
 
 export interface FirstYearGuardState {
   loading: boolean;
@@ -17,6 +22,7 @@ export interface FirstYearGuardState {
   mode: KidsAccessMode;
   basePath: string;
   backToListPath: string;
+  initialOverlay: HolidayBookOverlayState;
 }
 
 interface FirstYearMaterialsResponse {
@@ -25,6 +31,7 @@ interface FirstYearMaterialsResponse {
   level_id?: number;
   level_name?: string;
   modules?: string[];
+  holiday_book?: Partial<HolidayBookOverlayState>;
 }
 
 /**
@@ -42,16 +49,24 @@ export function useFirstYearGuard(
     allowed: boolean;
     httpStatus: number;
     message: string | null;
+    initialOverlay: HolidayBookOverlayState;
   }>({
     loading: true,
     allowed: false,
     httpStatus: 200,
     message: null,
+    initialOverlay: EMPTY_HOLIDAY_BOOK_OVERLAY,
   });
 
   useEffect(() => {
     if (childScope.loading) {
-      setServerCheck({ loading: true, allowed: false, httpStatus: 200, message: null });
+      setServerCheck({
+        loading: true,
+        allowed: false,
+        httpStatus: 200,
+        message: null,
+        initialOverlay: EMPTY_HOLIDAY_BOOK_OVERLAY,
+      });
       return;
     }
 
@@ -61,12 +76,19 @@ export function useFirstYearGuard(
         allowed: false,
         httpStatus: 403,
         message: childScope.error || 'غير مصرح بالوصول إلى مساحة هذا التلميذ.',
+        initialOverlay: EMPTY_HOLIDAY_BOOK_OVERLAY,
       });
       return;
     }
 
     let cancelled = false;
-    setServerCheck({ loading: true, allowed: false, httpStatus: 200, message: null });
+    setServerCheck({
+      loading: true,
+      allowed: false,
+      httpStatus: 200,
+      message: null,
+      initialOverlay: EMPTY_HOLIDAY_BOOK_OVERLAY,
+    });
 
     api
       .get<FirstYearMaterialsResponse>(
@@ -85,6 +107,7 @@ export function useFirstYearGuard(
             allowed: true,
             httpStatus: 200,
             message: null,
+            initialOverlay: normalizeOverlayState(data?.holiday_book),
           });
         } else {
           setServerCheck({
@@ -92,6 +115,7 @@ export function useFirstYearGuard(
             allowed: false,
             httpStatus: 403,
             message: 'هذا المحتوى مخصص لتلاميذ السنة الأولى فقط.',
+            initialOverlay: EMPTY_HOLIDAY_BOOK_OVERLAY,
           });
         }
       })
@@ -107,6 +131,7 @@ export function useFirstYearGuard(
           allowed: false,
           httpStatus: status === 403 ? 403 : status,
           message: msg,
+          initialOverlay: EMPTY_HOLIDAY_BOOK_OVERLAY,
         });
       });
 
@@ -128,5 +153,6 @@ export function useFirstYearGuard(
     mode: childScope.mode,
     basePath: childScope.basePath,
     backToListPath: childScope.backToListPath,
+    initialOverlay: serverCheck.initialOverlay,
   };
 }

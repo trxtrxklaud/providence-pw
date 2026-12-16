@@ -1,41 +1,89 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  formatChoiceForSpeech,
+  prepareTextForArabicSpeech,
+  splitIntoSpeechSegments,
+} from '../utils/pronunciation';
 
-const CHOICE_ORDINALS = [
-  'الخيار الأول',
-  'الخيار الثاني',
-  'الخيار الثالث',
-  'الخيار الرابع',
-  'الخيار الخامس',
-  'الخيار السادس',
-];
+export const ARABIC_TTS_RATE = 0.78;
+export const ARABIC_TTS_PITCH = 1.0;
+export const ARABIC_TTS_VOLUME = 1.0;
+export const SENTENCE_PAUSE_MS = 250;
+export const PROMPT_TO_CHOICES_PAUSE_MS = 300;
+export const BETWEEN_CHOICES_PAUSE_MS = 200;
+
+interface SpeechQueueItem {
+  text: string;
+  pauseAfterMs: number;
+}
 
 function normalizeLang(lang: string): string {
   return lang.trim().replace(/_/g, '-').toLowerCase();
 }
 
-function pickArabicVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
+function isArabicVoice(voice: SpeechSynthesisVoice): boolean {
+  const l = normalizeLang(voice.lang || '');
+  return l === 'ar' || l.startsWith('ar-');
+}
+
+function selectByPriority(candidates: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
+  if (!candidates.length) return null;
+
+  // 1. voice.lang === "ar-TN" (or ar-tn-*)
+  const arTn = candidates.find((v) => {
+    const l = normalizeLang(v.lang);
+    return l === 'ar-tn' || l.startsWith('ar-tn-');
+  });
+  if (arTn) return arTn;
+
+  // 2. voice.name يحتوي "Tunisia" أو "Tunis" أو "Tounsi"
+  const tunisByName = candidates.find((v) => /tunisia|tunis|tounsi/i.test(v.name || ''));
+  if (tunisByName) return tunisByName;
+
+  // 3. voice.lang === "ar" و localService = true
+  const arLocal = candidates.find(
+    (v) => normalizeLang(v.lang) === 'ar' && v.localService === true,
+  );
+  if (arLocal) return arLocal;
+
+  // 4. voice.lang === "ar-SA" (فصحى)
+  const arSa = candidates.find((v) => {
+    const l = normalizeLang(v.lang);
+    return l === 'ar-sa' || l.startsWith('ar-sa-');
+  });
+  if (arSa) return arSa;
+
+  // 5. أي voice يبدأ بـ ar
+  return candidates[0] ?? null;
+}
+
+/**
+ * اختيار أفضل صوت عربي متاح:
+ * - يستبعد كلياً أي صوت يبدأ بـ en أو أي صوت غير عربي.
+ * - يفضّل الصوت المحلي (localService = true) على البعيد إن وُجد أي صوت عربي محلي.
+ */
+export function pickArabicVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
   if (!voices.length) return null;
 
-  const priorities = ['ar-tn', 'ar-sa', 'ar-eg'];
-  for (const target of priorities) {
-    const exact = voices.find((v) => normalizeLang(v.lang) === target);
-    if (exact) return exact;
-    const prefix = voices.find((v) => normalizeLang(v.lang).startsWith(`${target}-`));
-    if (prefix) return prefix;
+  const arabicVoices = voices.filter((v) => {
+    const l = normalizeLang(v.lang || '');
+    if (l.startsWith('en')) return false;
+    return isArabicVoice(v);
+  });
+
+  if (!arabicVoices.length) return null;
+
+  const localArabic = arabicVoices.filter((v) => v.localService === true);
+  if (localArabic.length > 0) {
+    return selectByPriority(localArabic);
   }
 
-  return voices.find((v) => {
-    const l = normalizeLang(v.lang);
-    return l === 'ar' || l.startsWith('ar-');
-  }) ?? null;
+  return selectByPriority(arabicVoices);
 }
 
 export function formatChoicesForSpeech(choices: string[]): string {
   return choices
-    .map((choice, idx) => {
-      const ordinal = CHOICE_ORDINALS[idx] ?? `الخيار ${idx + 1}`;
-      return `${ordinal}: ${choice}`;
-    })
+    .map((choice, idx) => formatChoiceForSpeech(idx, choice))
     .join('، ');
 }
 
@@ -56,6 +104,29 @@ export function useArabicSpeech(): ArabicSpeechController {
 
   const voiceRef = useRef<SpeechSynthesisVoice | null>(null);
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const sessionRef = useRef(0);
+
+  const clearScheduledTimer = useCallback(() => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  const stop = useCallback(() => {
+    sessionRef.current += 1;
+    clearScheduledTimer();
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore
+      }
+    }
+    utteranceRef.current = null;
+    setSpeaking(false);
+  }, [clearScheduledTimer]);
 
   useEffect(() => {
     if (
@@ -87,6 +158,8 @@ export function useArabicSpeech(): ArabicSpeechController {
     }
 
     return () => {
+      sessionRef.current += 1;
+      clearScheduledTimer();
       if (typeof synth.removeEventListener === 'function') {
         synth.removeEventListener('voiceschanged', loadVoices);
       } else if (synth.onvoiceschanged === loadVoices) {
@@ -99,96 +172,147 @@ export function useArabicSpeech(): ArabicSpeechController {
       }
       utteranceRef.current = null;
     };
-  }, []);
+  }, [clearScheduledTimer]);
 
-  const stop = useCallback(() => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+  const speakQueue = useCallback(
+    (items: SpeechQueueItem[]) => {
+      const validItems = items.filter((it) => it.text.trim().length > 0);
+      if (validItems.length === 0) return;
+
+      if (
+        typeof window === 'undefined' ||
+        !('speechSynthesis' in window) ||
+        typeof window.SpeechSynthesisUtterance === 'undefined'
+      ) {
+        return;
+      }
+
+      const voice = voiceRef.current;
+      if (!voice) return;
+
+      const synth = window.speechSynthesis;
+      sessionRef.current += 1;
+      const currentSession = sessionRef.current;
+      clearScheduledTimer();
+
       try {
-        window.speechSynthesis.cancel();
+        synth.cancel();
       } catch {
         // ignore
       }
-    }
-    utteranceRef.current = null;
-    setSpeaking(false);
-  }, []);
 
-  const speakText = useCallback((rawText: string) => {
-    const text = rawText.trim();
-    if (!text) return;
-    if (
-      typeof window === 'undefined' ||
-      !('speechSynthesis' in window) ||
-      typeof window.SpeechSynthesisUtterance === 'undefined'
-    ) {
-      return;
-    }
+      const normalized = normalizeLang(voice.lang);
+      const targetLang = normalized.startsWith('ar-tn') ? 'ar-TN' : voice.lang;
 
-    const voice = voiceRef.current;
-    if (!voice) return;
+      const playAt = (index: number) => {
+        if (sessionRef.current !== currentSession) return;
+        const item = validItems[index];
+        if (!item) {
+          utteranceRef.current = null;
+          setSpeaking(false);
+          return;
+        }
 
-    const synth = window.speechSynthesis;
-    try {
-      synth.cancel();
-    } catch {
-      // ignore
-    }
+        const utterance = new window.SpeechSynthesisUtterance(item.text);
+        utterance.voice = voice;
+        utterance.lang = targetLang;
+        utterance.rate = ARABIC_TTS_RATE;
+        utterance.pitch = ARABIC_TTS_PITCH;
+        utterance.volume = ARABIC_TTS_VOLUME;
 
-    const utterance = new window.SpeechSynthesisUtterance(text);
-    const normalized = normalizeLang(voice.lang);
-    utterance.voice = voice;
-    utterance.lang = normalized.startsWith('ar-tn') ? 'ar-TN' : voice.lang;
-    utterance.rate = 0.85;
-    utterance.pitch = 1;
-    utterance.volume = 1;
+        utterance.onstart = () => {
+          if (sessionRef.current === currentSession) {
+            setSpeaking(true);
+          }
+        };
 
-    utterance.onstart = () => {
-      setSpeaking(true);
-    };
-    utterance.onend = () => {
-      if (utteranceRef.current === utterance) {
-        utteranceRef.current = null;
-        setSpeaking(false);
-      }
-    };
-    utterance.onerror = () => {
-      if (utteranceRef.current === utterance) {
-        utteranceRef.current = null;
-        setSpeaking(false);
-      }
-    };
+        utterance.onend = () => {
+          if (sessionRef.current !== currentSession) return;
+          const nextIndex = index + 1;
+          if (nextIndex >= validItems.length) {
+            utteranceRef.current = null;
+            setSpeaking(false);
+            return;
+          }
+          const delay = Math.max(0, item.pauseAfterMs);
+          timerRef.current = window.setTimeout(() => {
+            timerRef.current = null;
+            playAt(nextIndex);
+          }, delay);
+        };
 
-    utteranceRef.current = utterance;
-    setSpeaking(true);
-    synth.speak(utterance);
-  }, []);
+        utterance.onerror = () => {
+          if (sessionRef.current === currentSession) {
+            utteranceRef.current = null;
+            setSpeaking(false);
+          }
+        };
+
+        utteranceRef.current = utterance;
+        setSpeaking(true);
+        synth.speak(utterance);
+      };
+
+      playAt(0);
+    },
+    [clearScheduledTimer],
+  );
 
   const speakPrompt = useCallback(
     (prompt: string) => {
-      speakText(prompt);
+      const segments = splitIntoSpeechSegments(prompt);
+      const queue: SpeechQueueItem[] = segments.map((seg, idx) => ({
+        text: seg,
+        pauseAfterMs: idx < segments.length - 1 ? SENTENCE_PAUSE_MS : 0,
+      }));
+      speakQueue(queue);
     },
-    [speakText],
+    [speakQueue],
   );
 
   const speakChoices = useCallback(
     (choices: string[]) => {
-      if (!choices.length) return;
-      speakText(formatChoicesForSpeech(choices));
+      const cleanChoices = choices.map((c) => c.trim()).filter(Boolean);
+      if (!cleanChoices.length) return;
+      const queue: SpeechQueueItem[] = cleanChoices.map((choice, idx) => ({
+        text: formatChoiceForSpeech(idx, choice),
+        pauseAfterMs: idx < cleanChoices.length - 1 ? BETWEEN_CHOICES_PAUSE_MS : 0,
+      }));
+      speakQueue(queue);
     },
-    [speakText],
+    [speakQueue],
   );
 
   const speakAll = useCallback(
     (prompt: string, choices?: string[]) => {
-      const cleanPrompt = prompt.trim();
+      const promptSegments = splitIntoSpeechSegments(prompt);
       const cleanChoices = (choices ?? []).map((c) => c.trim()).filter(Boolean);
-      const combined =
-        cleanChoices.length > 0
-          ? `${cleanPrompt}. ${formatChoicesForSpeech(cleanChoices)}`
-          : cleanPrompt;
-      speakText(combined);
+      const queue: SpeechQueueItem[] = [];
+
+      promptSegments.forEach((seg, idx) => {
+        const isLastPrompt = idx === promptSegments.length - 1;
+        queue.push({
+          text: seg,
+          pauseAfterMs: isLastPrompt
+            ? cleanChoices.length > 0
+              ? PROMPT_TO_CHOICES_PAUSE_MS
+              : 0
+            : SENTENCE_PAUSE_MS,
+        });
+      });
+
+      cleanChoices.forEach((choice, idx) => {
+        const formatted = formatChoiceForSpeech(idx, choice);
+        const text = formatted || prepareTextForArabicSpeech(choice);
+        queue.push({
+          text,
+          pauseAfterMs: idx < cleanChoices.length - 1 ? BETWEEN_CHOICES_PAUSE_MS : 0,
+        });
+      });
+
+      speakQueue(queue);
     },
-    [speakText],
+    [speakQueue],
   );
 
   return {
