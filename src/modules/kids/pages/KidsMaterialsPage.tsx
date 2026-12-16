@@ -309,24 +309,34 @@ export default function KidsMaterialsPage() {
       {child && isEarlyYearsLevel((child as typeof child & { level_id?: number | null }).level_id, child.level) && childId ? (
         <section
           data-testid="early-years-animals-section"
-          className="bg-gradient-to-l from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/30 rounded-3xl p-5 border border-amber-300/70 dark:border-amber-800/50 shadow-xs space-y-3"
+          className="bg-gradient-to-l from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/30 rounded-3xl p-5 border border-amber-300/70 dark:border-amber-800/50 shadow-xs space-y-4"
         >
           <div>
             <h3 className="text-sm font-black text-slate-900 dark:text-white">
-              🐾 أصوات الحيوانات مع ستيتش
+              🐾 أنشطة التحضيري والسنة الأولى الصوتية
             </h3>
             <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
-              استكشف أصوات 11 حيواناً وتحدّى نفسك مع ستيتش (مخصّص للتحضيري والسنة الأولى فقط)
+              أصوات الحيوانات مع ستيتش وتحدي الذكاء والمرح بصوت بشري فصيح (مخصّص للتحضيري والسنة الأولى فقط)
             </p>
           </div>
-          <button
-            type="button"
-            data-testid="card-animal-sounds"
-            onClick={() => navigate(`${basePath}/${childId}/animals`)}
-            className="min-h-[48px] w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold rounded-2xl shadow-xs transition-colors cursor-pointer"
-          >
-            <span>ابدأ لعبة أصوات الحيوانات</span>
-          </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button
+              type="button"
+              data-testid="card-animal-sounds"
+              onClick={() => navigate(`${basePath}/${childId}/animals`)}
+              className="min-h-[48px] w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold rounded-2xl shadow-xs transition-colors cursor-pointer"
+            >
+              <span>🐾 أصوات الحيوانات مع ستيتش</span>
+            </button>
+            <button
+              type="button"
+              data-testid="card-smart-quiz"
+              onClick={() => navigate(`${basePath}/${childId}/quiz`)}
+              className="min-h-[48px] w-full inline-flex items-center justify-center gap-2 px-5 py-3 bg-violet-600 hover:bg-violet-700 text-white text-xs font-extrabold rounded-2xl shadow-xs transition-colors cursor-pointer"
+            >
+              <span>🧠 تحدي الذكاء والمرح</span>
+            </button>
+          </div>
         </section>
       ) : null}
 

@@ -53,6 +53,13 @@ import {
   formatLatinRatio,
   formatLatinTime,
 } from '../utils/latinDigits';
+import {
+  createQuizAudioController,
+  QUIZ_PRAISE,
+  type QuizAudioController,
+} from '../utils/quizAudio';
+
+const MATH_QUESTION_TIMER_SECONDS = 10;
 
 export interface HolidayBookPageProps {
   mode?: 'parent' | 'admin';
@@ -330,6 +337,14 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
   const [score, setScore] = useState(0);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [locked, setLocked] = useState(false);
+  const [mathTimerLeft, setMathTimerLeft] = useState(MATH_QUESTION_TIMER_SECONDS);
+
+  const mathAudioRef = useRef<QuizAudioController | null>(null);
+  if (!mathAudioRef.current) {
+    mathAudioRef.current = createQuizAudioController();
+  }
+
+  const isMathLesson = selectedLesson?.subject === 'الرياضيات';
 
   // Add-activity state
   const [addCount, setAddCount] = useState(0);
@@ -434,10 +449,44 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
     }
   }, [view, editorLessonActivities, selectedEditActivityId]);
 
-  // Stop speech automatically on activity/view change or navigation
+  // Stop speech & human audio automatically on activity/view change or unmount
   useEffect(() => {
     tts.stop();
+    mathAudioRef.current?.stopAll();
   }, [view, qIndex, wordIdx, selectedLesson, tts.stop]);
+
+  useEffect(() => {
+    return () => {
+      mathAudioRef.current?.stopAll();
+    };
+  }, []);
+
+  // مؤقت 10 ثوانٍ تفاعلي مع تكتكة الساعة لتمارين الرياضيات والعد في كراس العطلة
+  useEffect(() => {
+    if (view !== 'quiz' || !isMathLesson || !currentQuestion || locked) {
+      mathAudioRef.current?.stopTimerTick();
+      return undefined;
+    }
+
+    setMathTimerLeft(MATH_QUESTION_TIMER_SECONDS);
+    mathAudioRef.current?.playTimerTick();
+
+    const intervalId = window.setInterval(() => {
+      setMathTimerLeft((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(intervalId);
+          mathAudioRef.current?.stopTimerTick();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => {
+      window.clearInterval(intervalId);
+      mathAudioRef.current?.stopTimerTick();
+    };
+  }, [view, isMathLesson, currentQuestion, qIndex, locked]);
 
   useEffect(() => {
     if (view !== 'quiz') {
@@ -507,23 +556,34 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
       setLocked(true);
       setStars((prev) => prev + 1);
       setScore((prev) => Math.min(questions.length, prev + 1));
+      if (isMathLesson) {
+        mathAudioRef.current?.stopTimerTick();
+        mathAudioRef.current?.playBellAndRandomPraise();
+      }
       setFeedback({
         ok: true,
         text: explainText ? `أحسنت! ${explainText}` : 'أحسنت! إجابة صحيحة.',
       });
     },
-    [locked, questions.length],
+    [isMathLesson, locked, questions.length],
   );
 
   const handleWrongAnswer = useCallback(() => {
     if (locked) return;
+    if (isMathLesson) {
+      mathAudioRef.current?.playTryAgain();
+    }
     setFeedback({ ok: false, text: 'حاول مرة أخرى!' });
-  }, [locked]);
+  }, [isMathLesson, locked]);
 
   const handleNextQuestion = () => {
     tts.stop();
+    mathAudioRef.current?.stopAll();
     const nextIdx = qIndex + 1;
     if (nextIdx >= questions.length) {
+      if (isMathLesson && score * 2 >= questions.length) {
+        mathAudioRef.current?.playClip(QUIZ_PRAISE.superheroes);
+      }
       setView('result');
       return;
     }
@@ -1372,12 +1432,29 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
             >
               {currentQuestion.question}
             </h2>
-            <TtsControl
-              supported={tts.supported}
-              speaking={tts.speaking}
-              onListen={handleSpeakCurrentQuestion}
-              onStop={tts.stop}
-            />
+            {isMathLesson ? (
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <span
+                  data-testid="holiday-math-timer-10s"
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-black transition-colors ${
+                    mathTimerLeft <= 3 && !locked
+                      ? 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300 animate-pulse'
+                      : 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+                  }`}
+                >
+                  <Volume2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>مؤقت التحدي:</span>
+                  <span dir="ltr">{formatLatinNumber(mathTimerLeft)}s</span>
+                </span>
+              </div>
+            ) : (
+              <TtsControl
+                supported={tts.supported}
+                speaking={tts.speaking}
+                onListen={handleSpeakCurrentQuestion}
+                onStop={tts.stop}
+              />
+            )}
           </div>
 
           {/* Admin-uploaded Images & PDFs visible to both admin and parent */}

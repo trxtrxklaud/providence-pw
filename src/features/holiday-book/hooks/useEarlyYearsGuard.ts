@@ -24,6 +24,7 @@ export interface EarlyYearsGuardState {
 export function useEarlyYearsGuard(
   rawChildId: string | undefined,
   explicitMode?: KidsAccessMode,
+  forbiddenMessage?: string,
 ): EarlyYearsGuardState {
   const scope = useVerifiedKidsChild(rawChildId, explicitMode);
 
@@ -62,7 +63,9 @@ export function useEarlyYearsGuard(
       loading: false,
       status: 'forbidden',
       httpStatus: 403,
-      message: 'لعبة أصوات الحيوانات مع ستيتش مخصّصة لأقسام التحضيري والسنة الأولى فقط.',
+      message:
+        forbiddenMessage ||
+        'هذا المحتوى مخصّص لأقسام التحضيري والسنة الأولى فقط.',
       child: scope.child,
       childIdNum: scope.childIdNum,
       mode: scope.mode,
