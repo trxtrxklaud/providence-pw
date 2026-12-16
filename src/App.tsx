@@ -85,6 +85,7 @@ const AdminMockExamsPage = lazy(() => import('./pages/admin/AdminMockExamsPage')
 const AdminResultsPage = lazy(() => import('./pages/admin/AdminResultsPage'));
 const AdminSchoolFilesPage = lazy(() => import('./pages/admin/AdminSchoolFilesPage'));
 const AdminReportCardsPage = lazy(() => import('./pages/admin/AdminReportCardsPage'));
+const HolidayBookAuditPage = lazy(() => import('./features/holiday-book/pages/HolidayBookAuditPage'));
 
 export function RouteFallback() {
   return (
@@ -211,7 +212,7 @@ function App() {
           <Route path="kids/:childId/museum" element={<KidsArtMuseumPage />} />
           <Route path="kids/:childId/draw" element={<KidsQuickDraw />} />
           <Route path="kids/:childId/math" element={<KidsMentalMathPage />} />
-          <Route path="kids/:childId/holiday-book" element={<HolidayBookPage />} />
+          <Route path="kids/:childId/holiday-book" element={<HolidayBookPage mode="parent" />} />
           <Route path="kids/:childId/first-year-games" element={<FirstYearGamesPage />} />
           <Route path="school-files" element={<ParentSchoolFilesPage />} />
           <Route path="report-cards" element={<ParentReportCardsPage />} />
@@ -275,6 +276,14 @@ function App() {
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="school-files" element={<AdminSchoolFilesPage />} />
           <Route path="report-cards" element={<AdminReportCardsPage />} />
+          <Route
+            path="holiday-book/audit"
+            element={
+              <ProtectedRoute allowedRoles={['admin', 'super-admin']}>
+                <HolidayBookAuditPage />
+              </ProtectedRoute>
+            }
+          />
           <Route path="resources" element={<AdminResourcesPage />} />
           <Route path="*" element={<AdminDashboardPage />} />
         </Route>
@@ -321,7 +330,7 @@ function App() {
           <Route path="museum" element={<KidsArtMuseumPage />} />
           <Route path="draw" element={<KidsQuickDraw />} />
           <Route path="math" element={<KidsMentalMathPage />} />
-          <Route path="holiday-book" element={<HolidayBookPage />} />
+          <Route path="holiday-book" element={<HolidayBookPage mode="admin" />} />
           <Route path="first-year-games" element={<FirstYearGamesPage />} />
         </Route>
 
@@ -338,7 +347,7 @@ function App() {
           <Route path="museum" element={<KidsArtMuseumPage />} />
           <Route path="draw" element={<KidsQuickDraw />} />
           <Route path="math" element={<KidsMentalMathPage />} />
-          <Route path="holiday-book" element={<HolidayBookPage />} />
+          <Route path="holiday-book" element={<HolidayBookPage mode="parent" />} />
           <Route path="first-year-games" element={<FirstYearGamesPage />} />
         </Route>
 
