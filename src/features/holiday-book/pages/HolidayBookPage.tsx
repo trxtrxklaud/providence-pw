@@ -18,7 +18,6 @@ import {
   Pencil,
   RotateCcw,
   Sparkles,
-  Square,
   Star,
   Trash2,
   Trophy,
@@ -53,6 +52,7 @@ import {
   formatLatinRatio,
   formatLatinTime,
 } from '../utils/latinDigits';
+import { vocalizeKidsDisplayText } from '../utils/displayTashkeel';
 import {
   createQuizAudioController,
   QUIZ_PRAISE,
@@ -263,14 +263,14 @@ interface TtsControlProps {
   onStop: () => void;
 }
 
-function TtsControl({ supported, speaking, onListen, onStop }: TtsControlProps) {
+function TtsControl({ supported, speaking, onListen }: TtsControlProps) {
   if (!supported) {
     return (
       <p
         data-testid="holiday-tts-unsupported"
         className="text-[11px] font-medium text-slate-500 dark:text-slate-400 text-center"
       >
-        الصوت غير متاح على هذا الجهاز
+        الصَّوْتُ غَيْرُ مُتَاحٍ عَلَى هَذَا الْجِهَازِ
       </p>
     );
   }
@@ -279,25 +279,24 @@ function TtsControl({ supported, speaking, onListen, onStop }: TtsControlProps) 
     <div className="flex justify-center">
       <button
         type="button"
+        disabled={speaking}
+        aria-busy={speaking}
         data-testid="holiday-tts-btn"
-        aria-label={speaking ? 'إيقاف القراءة الصوتية' : 'استمع إلى نص النشاط والخيارات'}
-        onClick={speaking ? onStop : onListen}
-        className={`min-h-[48px] px-4 py-2 rounded-2xl text-xs font-extrabold inline-flex items-center gap-2 transition-colors cursor-pointer shadow-xs ${
+        aria-label={speaking ? 'جَارٍ الِاسْتِمَاعُ إِلَى السُّؤَالِ' : 'اِسْتَمِعْ إِلَى نَصِّ النَّشَاطِ وَالْخِيَارَاتِ'}
+        onClick={() => {
+          if (!speaking) onListen();
+        }}
+        className={`min-h-[48px] px-5 py-2 rounded-2xl text-xs font-extrabold inline-flex items-center gap-2 transition-colors shadow-xs ${
           speaking
-            ? 'bg-rose-600 hover:bg-rose-700 text-white'
-            : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+            ? 'bg-violet-600 text-white cursor-not-allowed ring-2 ring-violet-300'
+            : 'bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer'
         }`}
       >
+        <Volume2 className={`w-4 h-4 shrink-0 ${speaking ? 'animate-bounce' : ''}`} />
         {speaking ? (
-          <>
-            <Square className="w-4 h-4 fill-current shrink-0" />
-            <span>إيقاف</span>
-          </>
+          <span data-testid="listen-active-badge">جَارٍ الِاسْتِمَاعُ...</span>
         ) : (
-          <>
-            <Volume2 className="w-4 h-4 shrink-0" />
-            <span>استمع</span>
-          </>
+          <span>اِسْتَمِعْ</span>
         )}
       </button>
     </div>
@@ -360,6 +359,62 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
   }, []);
 
   const isMathLesson = selectedLesson?.subject === 'الرياضيات';
+  const isHolidayReadingLocked =
+    (isMathLesson && mathAudioPhase === 'reading') || (!isMathLesson && tts.speaking);
+
+  const startHolidayMathRound = useCallback(
+    (forceRestart: boolean) => {
+      if (!forceRestart && mathAudioRef.current?.isReadingLocked()) {
+        return;
+      }
+      clearMathInterval();
+      if (forceRestart) {
+        mathAudioRef.current?.stopAll();
+      }
+      setMathAudioPhase('reading');
+      mathRemainingRef.current = MATH_QUESTION_TIMER_SECONDS;
+      setMathTimerLeft(MATH_QUESTION_TIMER_SECONDS);
+
+      mathAudioRef.current?.startAudioFirstQuestion({
+        questionUrls: [QUIZ_SFX.mathInstruction],
+        onReadingStart: () => {
+          setMathAudioPhase('reading');
+          mathRemainingRef.current = MATH_QUESTION_TIMER_SECONDS;
+          setMathTimerLeft(MATH_QUESTION_TIMER_SECONDS);
+        },
+        onTimerStart: () => {
+          setMathAudioPhase('answering');
+          mathRemainingRef.current = MATH_QUESTION_TIMER_SECONDS;
+          setMathTimerLeft(MATH_QUESTION_TIMER_SECONDS);
+          clearMathInterval();
+          mathIntervalRef.current = window.setInterval(() => {
+            const next = mathRemainingRef.current - 1;
+            mathRemainingRef.current = next;
+            setMathTimerLeft(next);
+            if (next <= 0) {
+              clearMathInterval();
+              setMathAudioPhase('revealed');
+              mathAudioRef.current?.playAnswerEvaluation({
+                isCorrect: false,
+                resultVoiceUrl: QUIZ_SFX.mathResultReveal,
+              });
+              setFeedback({ ok: false, text: 'اِنْتَهَى الْوَقْتُ! أَعِدِ الْمُحَاوَلَةَ يَا بَطَلُ.' });
+            }
+          }, 1000);
+        },
+      });
+    },
+    [clearMathInterval],
+  );
+
+  const handleMathListenButton = useCallback(() => {
+    if (locked || mathAudioPhase === 'reading' || mathAudioRef.current?.isReadingLocked()) {
+      return;
+    }
+    clearMathInterval();
+    mathAudioRef.current?.stopAll();
+    startHolidayMathRound(false);
+  }, [clearMathInterval, locked, mathAudioPhase, startHolidayMathRound]);
 
   // Add-activity state
   const [addCount, setAddCount] = useState(0);
@@ -496,50 +551,14 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
       return undefined;
     }
 
-    let cancelled = false;
-    clearMathInterval();
-    setMathAudioPhase('reading');
-    setMathTimerLeft(MATH_QUESTION_TIMER_SECONDS);
     setShowMathConfetti(false);
-
-    mathAudioRef.current?.startAudioFirstQuestion({
-      questionUrls: [QUIZ_SFX.mathInstruction],
-      onReadingStart: () => {
-        if (cancelled) return;
-        setMathAudioPhase('reading');
-        mathRemainingRef.current = MATH_QUESTION_TIMER_SECONDS;
-        setMathTimerLeft(MATH_QUESTION_TIMER_SECONDS);
-      },
-      onTimerStart: () => {
-        if (cancelled) return;
-        setMathAudioPhase('answering');
-        mathRemainingRef.current = MATH_QUESTION_TIMER_SECONDS;
-        setMathTimerLeft(MATH_QUESTION_TIMER_SECONDS);
-        clearMathInterval();
-        mathIntervalRef.current = window.setInterval(() => {
-          const next = mathRemainingRef.current - 1;
-          mathRemainingRef.current = next;
-          setMathTimerLeft(next);
-          if (next <= 0) {
-            clearMathInterval();
-            setMathAudioPhase('revealed');
-            mathAudioRef.current?.playAnswerEvaluation({
-              isCorrect: false,
-              resultVoiceUrl: QUIZ_SFX.mathResultReveal,
-            });
-            setFeedback({ ok: false, text: 'انتهى الوقت! أعد المحاولة يا بطل.' });
-            return;
-          }
-        }, 1000);
-      },
-    });
+    startHolidayMathRound(true);
 
     return () => {
-      cancelled = true;
       clearMathInterval();
       mathAudioRef.current?.stopAll();
     };
-  }, [view, isMathLesson, currentQuestion?.id, qIndex, clearMathInterval]);
+  }, [view, isMathLesson, currentQuestion?.id, qIndex, clearMathInterval, startHolidayMathRound]);
 
   useEffect(() => {
     if (view !== 'quiz') {
@@ -605,7 +624,7 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
 
   const handleCorrectAnswer = useCallback(
     (explainText: string) => {
-      if (locked) return;
+      if (locked || isHolidayReadingLocked) return;
       setLocked(true);
       setStars((prev) => prev + 1);
       setScore((prev) => Math.min(questions.length, prev + 1));
@@ -620,14 +639,16 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
       }
       setFeedback({
         ok: true,
-        text: explainText ? `أحسنت يا بطل! ${explainText}` : 'أحسنت يا بطل! إجابة صحيحة.',
+        text: explainText
+          ? `أَحْسَنْتَ يَا بَطَلُ! ${vocalizeKidsDisplayText(explainText)}`
+          : 'أَحْسَنْتَ يَا بَطَلُ! إِجَابَةٌ صَحِيحَةٌ.',
       });
     },
-    [clearMathInterval, isMathLesson, locked, questions.length],
+    [clearMathInterval, isHolidayReadingLocked, isMathLesson, locked, questions.length],
   );
 
   const handleWrongAnswer = useCallback(() => {
-    if (locked) return;
+    if (locked || isHolidayReadingLocked) return;
     if (isMathLesson) {
       clearMathInterval();
       setMathAudioPhase('revealed');
@@ -636,8 +657,8 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
         resultVoiceUrl: QUIZ_SFX.mathResultReveal,
       });
     }
-    setFeedback({ ok: false, text: 'أعد المحاولة يا بطل!' });
-  }, [clearMathInterval, isMathLesson, locked]);
+    setFeedback({ ok: false, text: 'أَعِدِ الْمُحَاوَلَةَ يَا بَطَلُ!' });
+  }, [clearMathInterval, isHolidayReadingLocked, isMathLesson, locked]);
 
   const handleNextQuestion = () => {
     tts.stop();
@@ -1504,26 +1525,47 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
             )}
             <h2
               data-testid="holiday-question-text"
-              className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-snug text-center"
+              className="text-base sm:text-lg font-black text-slate-900 dark:text-white leading-loose text-center"
             >
-              {currentQuestion.question}
+              {vocalizeKidsDisplayText(currentQuestion.question)}
             </h2>
             {isMathLesson ? (
               <div className="flex flex-wrap items-center justify-center gap-2.5">
+                {!locked && (
+                  <button
+                    type="button"
+                    disabled={mathAudioPhase === 'reading'}
+                    aria-busy={mathAudioPhase === 'reading'}
+                    data-testid="listen-question-btn"
+                    onClick={handleMathListenButton}
+                    className={`min-h-[44px] px-4 py-2 rounded-2xl text-xs font-extrabold inline-flex items-center gap-1.5 transition-all shadow-xs ${
+                      mathAudioPhase === 'reading'
+                        ? 'bg-violet-600 text-white disabled:opacity-100 disabled:bg-violet-600 disabled:text-white cursor-not-allowed ring-2 ring-violet-300'
+                        : 'bg-violet-50 hover:bg-violet-100 dark:bg-violet-950/50 text-violet-800 dark:text-violet-200 cursor-pointer'
+                    }`}
+                  >
+                    <Volume2 className={`w-4 h-4 shrink-0 ${mathAudioPhase === 'reading' ? 'animate-bounce' : ''}`} />
+                    {mathAudioPhase === 'reading' ? (
+                      <span data-testid="listen-active-badge">جَارٍ الِاسْتِمَاعُ...</span>
+                    ) : (
+                      <span>اِسْتَمِعْ</span>
+                    )}
+                  </button>
+                )}
                 {mathAudioPhase === 'reading' ? (
                   <span
                     data-testid="audio-phase-listening"
                     className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-200 text-xs font-black animate-pulse"
                   >
                     <Volume2 className="w-4 h-4 shrink-0" />
-                    <span>استمع إلى السؤال</span>
+                    <span>اِسْتَمِعْ إِلَى السُّؤَالِ</span>
                   </span>
                 ) : mathAudioPhase === 'answering' ? (
                   <span
                     data-testid="audio-phase-answering"
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200 text-xs font-black"
                   >
-                    <span>ابدأ التفكير!</span>
+                    <span>اِبْدَأِ التَّفْكِيرَ!</span>
                   </span>
                 ) : null}
                 <span
@@ -1537,7 +1579,7 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
                         : 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
                   }`}
                 >
-                  <span>المؤقت:</span>
+                  <span>الْمُؤَقِّتُ:</span>
                   <span data-testid="holiday-math-timer-value" dir="ltr">
                     {formatLatinNumber(mathTimerLeft)}s
                   </span>
@@ -1578,14 +1620,14 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
                     <button
                       key={`${currentQuestion.id}-${idx}`}
                       type="button"
-                      disabled={locked}
+                      disabled={locked || isHolidayReadingLocked}
                       data-testid={`answer-option-${idx + 1}`}
                       onClick={() =>
                         isCorrect
                           ? handleCorrectAnswer(currentQuestion.explain)
                           : handleWrongAnswer()
                       }
-                      className={`min-h-[48px] p-3.5 rounded-2xl border-2 text-center font-black transition-all cursor-pointer disabled:cursor-default flex flex-col items-center justify-center gap-1 ${
+                      className={`min-h-[48px] p-3.5 rounded-2xl border-2 text-center font-black transition-all cursor-pointer disabled:cursor-not-allowed flex flex-col items-center justify-center gap-1 ${
                         locked && isCorrect
                           ? 'bg-emerald-50 border-emerald-600 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200'
                           : 'bg-slate-50 hover:bg-indigo-50 border-slate-300 hover:border-indigo-500 text-slate-900 dark:bg-slate-700/60 dark:border-slate-600 dark:text-white'
@@ -1598,7 +1640,7 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
                       >
                         {numBadge}
                       </span>
-                      <span className="text-base">{choice}</span>
+                      <span className="text-base leading-relaxed">{vocalizeKidsDisplayText(choice)}</span>
                     </button>
                   );
                 })}
@@ -1615,7 +1657,7 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
                   <button
                     key={idx}
                     type="button"
-                    disabled={locked}
+                    disabled={locked || isHolidayReadingLocked}
                     data-testid={`answer-option-${idx + 1}`}
                     onClick={() =>
                       isCorrect
@@ -1674,37 +1716,37 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
                 <div className="flex flex-wrap items-center justify-center gap-2.5">
                   <button
                     type="button"
-                    disabled={locked || addCount >= currentQuestion.target + 3}
+                    disabled={locked || isHolidayReadingLocked || addCount >= currentQuestion.target + 3}
                     onClick={() =>
                       setAddCount((c) => Math.min(currentQuestion.target + 3, c + 1))
                     }
                     className="min-h-[48px] px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-black cursor-pointer disabled:opacity-50"
                   >
-                    + أضف
+                    + أَضِفْ
                   </button>
                   <button
                     type="button"
-                    disabled={locked || addCount <= currentQuestion.initial}
+                    disabled={locked || isHolidayReadingLocked || addCount <= currentQuestion.initial}
                     onClick={() =>
                       setAddCount((c) => Math.max(currentQuestion.initial, c - 1))
                     }
                     className="min-h-[48px] px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-900 text-sm font-black cursor-pointer disabled:opacity-50"
                   >
-                    − أنقص
+                    − أَنْقِصْ
                   </button>
                   <button
                     type="button"
-                    disabled={locked}
+                    disabled={locked || isHolidayReadingLocked}
                     onClick={() =>
                       addCount === currentQuestion.target
                         ? handleCorrectAnswer(
-                            `أحسنت! العدد المطلوب هو ${formatLatinNumber(currentQuestion.target)}.`,
+                            `الْعَدَدُ الْمَطْلُوبُ هُوَ ${formatLatinNumber(currentQuestion.target)}.`,
                           )
                         : handleWrongAnswer()
                     }
                     className="min-h-[48px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black cursor-pointer disabled:opacity-50"
                   >
-                    تحقّق
+                    تَحَقَّقْ
                   </button>
                 </div>
               </div>
@@ -1721,7 +1763,7 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
                     <button
                       key={idx}
                       type="button"
-                      disabled={locked}
+                      disabled={locked || isHolidayReadingLocked}
                       data-testid={`answer-option-${idx + 1}`}
                       onClick={() =>
                         setMultiPicked((prev) =>
@@ -1741,7 +1783,7 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
                       >
                         {formatLatinNumber(idx + 1)}
                       </span>
-                      <span className="flex-1 text-right">{choice}</span>
+                      <span className="flex-1 text-right leading-relaxed">{vocalizeKidsDisplayText(choice)}</span>
                     </button>
                   );
                 })}
@@ -1749,7 +1791,7 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
               <div className="flex justify-center">
                 <button
                   type="button"
-                  disabled={locked}
+                  disabled={locked || isHolidayReadingLocked}
                   onClick={() => {
                     const expected = [...currentQuestion.correctIndices].sort((a, b) => a - b);
                     const actual = [...multiPicked].sort((a, b) => a - b);

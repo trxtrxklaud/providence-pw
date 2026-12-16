@@ -52,93 +52,94 @@ const OPTION_PALETTES: readonly [string, string, string] = [
 ];
 
 /**
- * جدول الأسئلة الـ 12 مطابق 100% صوتاً وصورةً وترتيباً لما تنطقه المعلّقة في الفيديو الأصلي:
+ * جدول الأسئلة الـ 12 مشكولاً تشكيلاً عربياً تاماً وصحيحاً 100%،
+ * ومطابقاً صوتاً وصورةً وترتيباً لما تنطقه المعلّقة في التسجيل البشري:
  * الزر 1 = الخيار الأول المنطوق | الزر 2 = الخيار الثاني المنطوق | الزر 3 = الخيار الثالث المنطوق
  */
 export const SMART_QUIZ_QUESTIONS: ReadonlyArray<SmartQuizQuestion> = [
   {
     id: 1,
-    question: 'ماذا نستخدم لتنظيف الأسنان؟',
+    question: 'مَاذَا نَسْتَخْدِمُ لِتَنْظِيفِ الْأَسْنَانِ؟',
     icon: '🦷',
     options: [
-      { label: 'الصابون', emoji: '🧼', audioUrl: `${QUIZ_AUDIO_BASE}/q1_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
-      { label: 'المنشفة', emoji: '🧖', audioUrl: `${QUIZ_AUDIO_BASE}/q1_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
-      { label: 'فرشاة الأسنان', emoji: '🪥', audioUrl: `${QUIZ_AUDIO_BASE}/q1_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
+      { label: 'الصَّابُونُ', emoji: '🧼', audioUrl: `${QUIZ_AUDIO_BASE}/q1_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: 'الْمِنْشَفَةُ', emoji: '🧖', audioUrl: `${QUIZ_AUDIO_BASE}/q1_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: 'فُرْشَاةُ الْأَسْنَانِ', emoji: '🪥', audioUrl: `${QUIZ_AUDIO_BASE}/q1_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
     correctIndex: 2,
-    answerLabel: 'فرشاة الأسنان',
+    answerLabel: 'فُرْشَاةُ الْأَسْنَانِ',
     questionAudio: `${QUIZ_AUDIO_BASE}/q1_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q1_answer.mp3`,
     praiseAudio: QUIZ_PRAISE.hero,
-    praiseText: 'أنت بطل التفكير! بداية موفقة',
+    praiseText: 'أَنْتَ بَطَلُ التَّفْكِيرِ! بِدَايَةٌ مُوَفَّقَةٌ',
   },
   {
     id: 2,
-    question: 'أيّ من هذه الأشياء هو الأثقل؟',
+    question: 'أَيُّ هَذِهِ الْأَشْيَاءِ هُوَ الْأَثْقَلُ؟',
     icon: '⚖️',
     options: [
-      { label: 'الريشة', emoji: '🪶', audioUrl: `${QUIZ_AUDIO_BASE}/q2_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
-      { label: 'الصخرة', emoji: '🪨', audioUrl: `${QUIZ_AUDIO_BASE}/q2_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
-      { label: 'الورقة', emoji: '🍃', audioUrl: `${QUIZ_AUDIO_BASE}/q2_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
+      { label: 'الرِّيشَةُ', emoji: '🪶', audioUrl: `${QUIZ_AUDIO_BASE}/q2_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: 'الصَّخْرَةُ', emoji: '🪨', audioUrl: `${QUIZ_AUDIO_BASE}/q2_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: 'الْوَرَقَةُ', emoji: '🍃', audioUrl: `${QUIZ_AUDIO_BASE}/q2_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
     correctIndex: 1,
-    answerLabel: 'الصخرة',
+    answerLabel: 'الصَّخْرَةُ',
     questionAudio: `${QUIZ_AUDIO_BASE}/q2_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q2_answer.mp3`,
     praiseAudio: QUIZ_PRAISE.culture,
-    praiseText: 'أنت مليء بالثقافة!',
+    praiseText: 'أَنْتَ مَلِيءٌ بِالثَّقَافَةِ!',
   },
   {
     id: 3,
-    question: 'ما هو شكل الكرة؟',
+    question: 'مَا هُوَ شَكْلُ الْكُرَةِ؟',
     icon: '⚽',
     options: [
-      { label: 'مثلث', emoji: '🔺', audioUrl: `${QUIZ_AUDIO_BASE}/q3_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
-      { label: 'دائرة', emoji: '⚪', audioUrl: `${QUIZ_AUDIO_BASE}/q3_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
-      { label: 'مربع', emoji: '🟦', audioUrl: `${QUIZ_AUDIO_BASE}/q3_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
+      { label: 'مُثَلَّثٌ', emoji: '🔺', audioUrl: `${QUIZ_AUDIO_BASE}/q3_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: 'دَائِرَةٌ', emoji: '⚪', audioUrl: `${QUIZ_AUDIO_BASE}/q3_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: 'مُرَبَّعٌ', emoji: '🟦', audioUrl: `${QUIZ_AUDIO_BASE}/q3_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
     correctIndex: 1,
-    answerLabel: 'دائرة',
+    answerLabel: 'دَائِرَةٌ',
     questionAudio: `${QUIZ_AUDIO_BASE}/q3_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q3_answer.mp3`,
     praiseAudio: QUIZ_PRAISE.bravo,
-    praiseText: 'أحسنتم!',
+    praiseText: 'أَحْسَنْتُمْ!',
   },
   {
     id: 4,
-    question: 'أيّ حيوان يطير في السماء؟',
+    question: 'أَيُّ حَيَوَانٍ يَطِيرُ فِي السَّمَاءِ؟',
     icon: '☁️',
     options: [
-      { label: 'السمكة', emoji: '🐟', audioUrl: `${QUIZ_AUDIO_BASE}/q4_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
-      { label: 'الدجاجة', emoji: '🐔', audioUrl: `${QUIZ_AUDIO_BASE}/q4_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
-      { label: 'العصفور', emoji: '🐦', audioUrl: `${QUIZ_AUDIO_BASE}/q4_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
+      { label: 'السَّمَكَةُ', emoji: '🐟', audioUrl: `${QUIZ_AUDIO_BASE}/q4_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: 'الدَّجَاجَةُ', emoji: '🐔', audioUrl: `${QUIZ_AUDIO_BASE}/q4_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: 'الْعُصْفُورُ', emoji: '🐦', audioUrl: `${QUIZ_AUDIO_BASE}/q4_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
     correctIndex: 2,
-    answerLabel: 'العصفور',
+    answerLabel: 'الْعُصْفُورُ',
     questionAudio: `${QUIZ_AUDIO_BASE}/q4_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q4_answer.mp3`,
     praiseAudio: QUIZ_PRAISE.amazing,
-    praiseText: 'أنت رائع بالفعل!',
+    praiseText: 'أَنْتَ رَائِعٌ بِالْفِعْلِ!',
   },
   {
     id: 5,
-    question: 'ما معنى كلمة Big؟',
+    question: 'مَا مَعْنَى كَلِمَةِ Big؟',
     icon: '🔤',
     options: [
-      { label: 'طويل', emoji: '🦒', audioUrl: `${QUIZ_AUDIO_BASE}/q5_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
-      { label: 'صغير', emoji: '🐜', audioUrl: `${QUIZ_AUDIO_BASE}/q5_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
-      { label: 'كبير', emoji: '🐘', audioUrl: `${QUIZ_AUDIO_BASE}/q5_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
+      { label: 'طَوِيلٌ', emoji: '🦒', audioUrl: `${QUIZ_AUDIO_BASE}/q5_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: 'صَغِيرٌ', emoji: '🐜', audioUrl: `${QUIZ_AUDIO_BASE}/q5_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: 'كَبِيرٌ', emoji: '🐘', audioUrl: `${QUIZ_AUDIO_BASE}/q5_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
     correctIndex: 2,
-    answerLabel: 'كبير',
+    answerLabel: 'كَبِيرٌ',
     questionAudio: `${QUIZ_AUDIO_BASE}/q5_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q5_answer.mp3`,
     praiseAudio: QUIZ_PRAISE.englishKing,
-    praiseText: 'أنت ملك الإنجليزية!',
+    praiseText: 'أَنْتَ مَلِكُ الْإِنْجِلِيزِيَّةِ!',
   },
   {
     id: 6,
-    question: 'ما هو الرقم الذي يأتي بعد 9؟',
+    question: 'مَا هُوَ الرَّقْمُ الَّذِي يَأْتِي بَعْدَ الرَّقْمِ 9؟',
     icon: '🔢',
     options: [
       { label: '7', emoji: '7️⃣', audioUrl: `${QUIZ_AUDIO_BASE}/q6_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
@@ -150,103 +151,103 @@ export const SMART_QUIZ_QUESTIONS: ReadonlyArray<SmartQuizQuestion> = [
     questionAudio: `${QUIZ_AUDIO_BASE}/q6_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q6_answer.mp3`,
     praiseAudio: QUIZ_PRAISE.creative,
-    praiseText: 'أبدعتم!',
+    praiseText: 'أَبْدَعْتُمْ!',
   },
   {
     id: 7,
-    question: 'ماذا نستخدم لقصّ الورق؟',
+    question: 'مَاذَا نَسْتَخْدِمُ لِقَصِّ الْوَرَقِ؟',
     icon: '📄',
     options: [
-      { label: 'مقص', emoji: '✂️', audioUrl: `${QUIZ_AUDIO_BASE}/q7_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
-      { label: 'سكين', emoji: '🔪', audioUrl: `${QUIZ_AUDIO_BASE}/q7_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
-      { label: 'ملعقة', emoji: '🥄', audioUrl: `${QUIZ_AUDIO_BASE}/q7_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
+      { label: 'الْمِقَصُّ', emoji: '✂️', audioUrl: `${QUIZ_AUDIO_BASE}/q7_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: 'السِّكِّينُ', emoji: '🔪', audioUrl: `${QUIZ_AUDIO_BASE}/q7_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: 'الْمِلْعَقَةُ', emoji: '🥄', audioUrl: `${QUIZ_AUDIO_BASE}/q7_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
     correctIndex: 0,
-    answerLabel: 'مقص',
+    answerLabel: 'الْمِقَصُّ',
     questionAudio: `${QUIZ_AUDIO_BASE}/q7_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q7_answer.mp3`,
     praiseAudio: QUIZ_PRAISE.creative,
-    praiseText: 'أبدعتم!',
+    praiseText: 'أَبْدَعْتُمْ!',
   },
   {
     id: 8,
-    question: 'أيّ حيوان يقفز كثيراً؟',
+    question: 'أَيُّ حَيَوَانٍ يَقْفِزُ كَثِيرًا؟',
     icon: '🌿',
     options: [
-      { label: 'الأرنب', emoji: '🐇', audioUrl: `${QUIZ_AUDIO_BASE}/q8_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
-      { label: 'الحصان', emoji: '🐴', audioUrl: `${QUIZ_AUDIO_BASE}/q8_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
-      { label: 'البقرة', emoji: '🐄', audioUrl: `${QUIZ_AUDIO_BASE}/q8_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
+      { label: 'الْأَرْنَبُ', emoji: '🐇', audioUrl: `${QUIZ_AUDIO_BASE}/q8_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: 'الْحِصَانُ', emoji: '🐴', audioUrl: `${QUIZ_AUDIO_BASE}/q8_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: 'الْبَقَرَةُ', emoji: '🐄', audioUrl: `${QUIZ_AUDIO_BASE}/q8_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
     correctIndex: 0,
-    answerLabel: 'الأرنب',
+    answerLabel: 'الْأَرْنَبُ',
     questionAudio: `${QUIZ_AUDIO_BASE}/q8_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q8_answer.mp3`,
     praiseAudio: QUIZ_PRAISE.excellent,
-    praiseText: 'ممتاز!',
+    praiseText: 'مُمْتَازٌ!',
   },
   {
     id: 9,
-    question: 'أيّ فصلٍ فيه ثلج؟',
+    question: 'أَيُّ فَصْلٍ فِيهِ ثَلْجٌ؟',
     icon: '⛄',
     options: [
-      { label: 'الصيف', emoji: '☀️', audioUrl: `${QUIZ_AUDIO_BASE}/q9_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
-      { label: 'الخريف', emoji: '🍂', audioUrl: `${QUIZ_AUDIO_BASE}/q9_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
-      { label: 'الشتاء', emoji: '❄️', audioUrl: `${QUIZ_AUDIO_BASE}/q9_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
+      { label: 'الصَّيْفُ', emoji: '☀️', audioUrl: `${QUIZ_AUDIO_BASE}/q9_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: 'الْخَرِيفُ', emoji: '🍂', audioUrl: `${QUIZ_AUDIO_BASE}/q9_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: 'الشِّتَاءُ', emoji: '❄️', audioUrl: `${QUIZ_AUDIO_BASE}/q9_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
     correctIndex: 2,
-    answerLabel: 'الشتاء',
+    answerLabel: 'الشِّتَاءُ',
     questionAudio: `${QUIZ_AUDIO_BASE}/q9_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q9_answer.mp3`,
     praiseAudio: QUIZ_PRAISE.specialStudent,
-    praiseText: 'أنت طالبٌ مميّز!',
+    praiseText: 'أَنْتَ طَالِبٌ مُمَيَّزٌ!',
   },
   {
     id: 10,
-    question: 'ما معنى كلمة Happy؟',
+    question: 'مَا مَعْنَى كَلِمَةِ Happy؟',
     icon: '🌟',
     options: [
-      { label: 'حزين', emoji: '😢', audioUrl: `${QUIZ_AUDIO_BASE}/q10_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
-      { label: 'غاضب', emoji: '😠', audioUrl: `${QUIZ_AUDIO_BASE}/q10_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
-      { label: 'سعيد', emoji: '😊', audioUrl: `${QUIZ_AUDIO_BASE}/q10_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
+      { label: 'حَزِينٌ', emoji: '😢', audioUrl: `${QUIZ_AUDIO_BASE}/q10_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: 'غَاضِبٌ', emoji: '😠', audioUrl: `${QUIZ_AUDIO_BASE}/q10_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: 'سَعِيدٌ', emoji: '😊', audioUrl: `${QUIZ_AUDIO_BASE}/q10_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
     correctIndex: 2,
-    answerLabel: 'سعيد',
+    answerLabel: 'سَعِيدٌ',
     questionAudio: `${QUIZ_AUDIO_BASE}/q10_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q10_answer.mp3`,
     praiseAudio: QUIZ_PRAISE.mashallah,
-    praiseText: 'نعم! ما شاء الله!',
+    praiseText: 'نَعَمْ! مَا شَاءَ اللَّهُ!',
   },
   {
     id: 11,
-    question: 'إذا كان لديك 3 حبات حلوى وأكلت 1، كم يبقى معك؟',
+    question: 'إِذَا كَانَ لَدَيْكَ 3 حَبَّاتِ حَلْوَى وَأَكَلْتَ 1، كَمْ يَتَبَقَّى مَعَكَ؟',
     icon: '🍬',
     options: [
-      { label: 'أربع حبات', emoji: '🍬', audioUrl: `${QUIZ_AUDIO_BASE}/q11_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
-      { label: 'حبتان', emoji: '🍭', audioUrl: `${QUIZ_AUDIO_BASE}/q11_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
-      { label: 'ثلاث حبات', emoji: '🍫', audioUrl: `${QUIZ_AUDIO_BASE}/q11_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
+      { label: 'أَرْبَعُ حَبَّاتٍ', emoji: '🍬', audioUrl: `${QUIZ_AUDIO_BASE}/q11_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: 'حَبَّتَانِ', emoji: '🍭', audioUrl: `${QUIZ_AUDIO_BASE}/q11_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: 'ثَلَاثُ حَبَّاتٍ', emoji: '🍫', audioUrl: `${QUIZ_AUDIO_BASE}/q11_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
     correctIndex: 1,
-    answerLabel: 'حبتان',
+    answerLabel: 'حَبَّتَانِ',
     questionAudio: `${QUIZ_AUDIO_BASE}/q11_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q11_answer.mp3`,
     praiseAudio: QUIZ_PRAISE.veryGood,
-    praiseText: 'جيد جداً!',
+    praiseText: 'جَيِّدٌ جِدًّا!',
   },
   {
     id: 12,
-    question: 'ماذا يحدث للماء في الفريزر؟',
+    question: 'مَاذَا يَحْدُثُ لِلْمَاءِ فِي الْمُجَمِّدِ (الْفِرِيزِر)؟',
     icon: '💧',
     options: [
-      { label: 'يصبح ساخناً', emoji: '🔥', audioUrl: `${QUIZ_AUDIO_BASE}/q12_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
-      { label: 'يختفي', emoji: '💨', audioUrl: `${QUIZ_AUDIO_BASE}/q12_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
-      { label: 'يتجمّد', emoji: '🧊', audioUrl: `${QUIZ_AUDIO_BASE}/q12_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
+      { label: 'يُصْبِحُ سَاخِنًا', emoji: '🔥', audioUrl: `${QUIZ_AUDIO_BASE}/q12_opt1.mp3`, bgClass: OPTION_PALETTES[0] },
+      { label: 'يَخْتَفِي', emoji: '💨', audioUrl: `${QUIZ_AUDIO_BASE}/q12_opt2.mp3`, bgClass: OPTION_PALETTES[1] },
+      { label: 'يَتَجَمَّدُ', emoji: '🧊', audioUrl: `${QUIZ_AUDIO_BASE}/q12_opt3.mp3`, bgClass: OPTION_PALETTES[2] },
     ],
     correctIndex: 2,
-    answerLabel: 'يتجمّد',
+    answerLabel: 'يَتَجَمَّدُ',
     questionAudio: `${QUIZ_AUDIO_BASE}/q12_question.mp3`,
     answerAudio: `${QUIZ_AUDIO_BASE}/q12_answer.mp3`,
     praiseAudio: QUIZ_PRAISE.superheroes,
-    praiseText: 'أنتم أبطال!',
+    praiseText: 'أَنْتُمْ أَبْطَالٌ!',
   },
 ];
 
@@ -265,7 +266,7 @@ export default function SmartKidsQuizPage() {
   const guard = useEarlyYearsGuard(
     childId,
     undefined,
-    'لعبة «تحدي ذكاء الأطفال» مخصّصة لأقسام التحضيري والسنة الأولى فقط.',
+    'لُعْبَةُ «تَحَدِّي ذَكَاءِ الْأَطْفَالِ» مُخَصَّصَةٌ لِأَقْسَامِ التَّحْضِيرِيِّ وَالسَّنَةِ الْأُولَى فَقَطْ.',
   );
 
   const [phase, setPhase] = useState<QuizPhase>('intro');
@@ -299,6 +300,7 @@ export default function SmartKidsQuizPage() {
       }
     }
   }, [phase, audioPhase, timeLeft, reveal]);
+
   // إيقاف فوري لكل الأصوات والمؤقت عند مغادرة الصفحة (cleanup on unmount)
   useEffect(() => {
     return () => {
@@ -322,9 +324,16 @@ export default function SmartKidsQuizPage() {
   );
 
   const startQuestionRound = useCallback(
-    (idx: number, includeCountdown: boolean) => {
+    (idx: number, includeCountdown: boolean, forceRestart = true) => {
+      // حماية الصوت من الانقطاع أو التكرار إذا كان يقرأ السؤال حالياً
+      if (!forceRestart && audioRef.current?.isReadingLocked()) {
+        return;
+      }
+
       clearTimerInterval();
-      audioRef.current?.stopAll();
+      if (forceRestart) {
+        audioRef.current?.stopAll();
+      }
       setReveal(null);
       setShowConfetti(false);
       setAudioPhase('reading');
@@ -370,11 +379,27 @@ export default function SmartKidsQuizPage() {
     setScore(0);
     setQIndex(0);
     setPhase('playing');
-    startQuestionRound(0, true);
+    startQuestionRound(0, true, true);
+  };
+
+  /**
+   * زر «اِسْتَمِعْ»: يشغّل قراءة السؤال والخيارات كاملة دون أي انقطاع،
+   * يجمّد مؤقت الـ 25 ثانية تماماً ويكتم التكتكة ويعطّل أزرار الإجابة حتى انتهاء الصوت (onended).
+   */
+  const handleListenButton = () => {
+    if (reveal || audioPhase === 'reading' || audioRef.current?.isReadingLocked()) {
+      return;
+    }
+    clearTimerInterval();
+    audioRef.current?.stopAll();
+    startQuestionRound(qIndex, false, false);
   };
 
   const handleSelectOption = (optionIdx: number) => {
-    if (reveal) return;
+    // منع النقر أو قطع الصوت أثناء قراءة السؤال والتعليمة حتى ينتهي الملف بالكامل
+    if (reveal || audioPhase === 'reading' || audioRef.current?.isReadingLocked()) {
+      return;
+    }
     clearTimerInterval();
     setAudioPhase('revealed');
 
@@ -410,18 +435,13 @@ export default function SmartKidsQuizPage() {
       return;
     }
     setQIndex(nextIdx);
-    startQuestionRound(nextIdx, false);
-  };
-
-  const handleReplayQuestionAudio = () => {
-    if (reveal) return;
-    startQuestionRound(qIndex, false);
+    startQuestionRound(nextIdx, false, true);
   };
 
   if (guard.loading) {
     return (
       <div className="p-6 text-center text-sm font-bold text-slate-500" dir="rtl">
-        جارٍ التحقق من صلاحية الوصول إلى تحدي ذكاء الأطفال...
+        جَارٍ التَّحَقُّقُ مِنْ صَلَاحِيَّةِ الْوُصُولِ إِلَى تَحَدِّي ذَكَاءِ الْأَطْفَالِ...
       </div>
     );
   }
@@ -441,10 +461,10 @@ export default function SmartKidsQuizPage() {
             HTTP {formatLatinNumber(guard.httpStatus)}
           </p>
           <h2 className="text-base font-black text-slate-900 dark:text-white">
-            الوصول غير متاح
+            الْوُصُولُ غَيْرُ مُتَاحٍ
           </h2>
           <p className="text-xs text-slate-600 dark:text-slate-300">
-            {guard.message || 'لعبة «تحدي ذكاء الأطفال» مخصّصة لأقسام التحضيري والسنة الأولى فقط.'}
+            {guard.message || 'لُعْبَةُ «تَحَدِّي ذَكَاءِ الْأَطْفَالِ» مُخَصَّصَةٌ لِأَقْسَامِ التَّحْضِيرِيِّ وَالسَّنَةِ الْأُولَى فَقَطْ.'}
           </p>
         </div>
         <Link
@@ -452,7 +472,7 @@ export default function SmartKidsQuizPage() {
           className="min-h-[48px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
         >
           <ArrowRight className="w-4 h-4" />
-          <span>العودة</span>
+          <span>الْعَوْدَةُ</span>
         </Link>
       </div>
     );
@@ -461,6 +481,7 @@ export default function SmartKidsQuizPage() {
   const timerRadius = 26;
   const timerCircumference = 2 * Math.PI * timerRadius;
   const timerDashOffset = timerCircumference * (1 - timeLeft / TIMER_SECONDS);
+  const isListeningLocked = audioPhase === 'reading';
 
   return (
     <div
@@ -481,18 +502,18 @@ export default function SmartKidsQuizPage() {
                 navigate(`${guard.basePath}/${guard.childIdNum}/materials`);
               }}
               className="min-h-[44px] min-w-[44px] rounded-xl bg-white/15 hover:bg-white/25 inline-flex items-center justify-center transition-colors cursor-pointer shrink-0"
-              aria-label="رجوع"
+              aria-label="رُجُوعٌ"
             >
               <ArrowRight className="w-5 h-5" />
             </button>
             <div className="min-w-0">
               <h1 className="text-base sm:text-lg font-black truncate flex items-center gap-1.5">
                 <Brain className="w-5 h-5 shrink-0" />
-                <span>تحدي ذكاء الأطفال</span>
+                <span>تَحَدِّي ذَكَاءِ الْأَطْفَالِ</span>
               </h1>
               <p className="text-[11px] text-white/90 truncate">
                 {guard.child?.name ? `${guard.child.name} · ` : ''}
-                12 سؤالاً سريعاً بصوت المعلّقة ومؤقّت 25 ثانية
+                12 سُؤَالًا سَرِيعًا بِصَوْتِ الْمُعَلِّقَةِ وَمُؤَقِّتِ 25 ثَانِيَةً
               </p>
             </div>
           </div>
@@ -519,22 +540,22 @@ export default function SmartKidsQuizPage() {
             🧠
           </div>
           <div className="space-y-2 max-w-md mx-auto">
-            <h2 className="text-xl font-black text-slate-900 dark:text-white">
-              هل أنت مستعد لتحدي الذكاء والمرح؟
+            <h2 className="text-xl font-black text-slate-900 dark:text-white leading-relaxed">
+              هَلْ أَنْتَ مُسْتَعِدٌّ لِتَحَدِّي الذَّكَاءِ وَالْمَرَحِ؟
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              استمع إلى السؤال والخيارات الثلاثة أولاً، ثم اختر الجواب الصحيح قبل انتهاء مؤقّت الـ 25 ثانية!
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-loose">
+              اِسْتَمِعْ إِلَى السُّؤَالِ وَالْخِيَارَاتِ الثَّلَاثَةِ أَوَّلًا، ثُمَّ اخْتَرِ الْجَوَابَ الصَّحِيحَ قَبْلَ انْتِهَاءِ مُؤَقِّتِ الـ 25 ثَانِيَةً!
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300">
             <span className="px-3 py-1.5 rounded-full bg-violet-50 dark:bg-violet-950/40 text-violet-700 dark:text-violet-300">
-              12 سؤالاً ممتعاً
+              12 سُؤَالًا مُمْتِعًا
             </span>
             <span className="px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300">
-              مؤقّت 25 ثانية متزامن
+              مُؤَقِّتٌ مُتَزَامِنٌ (25 ثَانِيَةً)
             </span>
             <span className="px-3 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
-              نطق فوري للخيار المختار
+              نُطْقٌ فَوْرِيٌّ لِلْخِيَارِ الْمُخْتَارِ
             </span>
           </div>
           <button
@@ -544,7 +565,7 @@ export default function SmartKidsQuizPage() {
             className="min-h-[56px] w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-l from-violet-600 to-fuchsia-600 hover:from-violet-700 hover:to-fuchsia-700 text-white text-sm font-black inline-flex items-center justify-center gap-2 shadow-md cursor-pointer transition-transform active:scale-95"
           >
             <Play className="w-5 h-5 fill-current" />
-            <span>ابدأ التحدي (3 - 2 - 1)</span>
+            <span>اِبْدَأِ التَّحَدِّيَ (3 - 2 - 1)</span>
           </button>
         </section>
       )}
@@ -579,7 +600,7 @@ export default function SmartKidsQuizPage() {
                 {formatLatinRatio(qIndex + 1, SMART_QUIZ_QUESTIONS.length)}
               </span>
               <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
-                السؤال {formatLatinNumber(currentQuestion.id)} من {formatLatinNumber(SMART_QUIZ_QUESTIONS.length)}
+                السُّؤَالُ {formatLatinNumber(currentQuestion.id)} مِنْ {formatLatinNumber(SMART_QUIZ_QUESTIONS.length)}
               </p>
             </div>
 
@@ -589,7 +610,7 @@ export default function SmartKidsQuizPage() {
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-100 text-violet-800 dark:bg-violet-950/60 dark:text-violet-200 text-xs font-black animate-pulse"
               >
                 <Volume2 className="w-4 h-4 shrink-0" />
-                <span>استمع إلى السؤال</span>
+                <span>اِسْتَمِعْ إِلَى السُّؤَالِ</span>
               </span>
             ) : audioPhase === 'answering' ? (
               <span
@@ -602,7 +623,13 @@ export default function SmartKidsQuizPage() {
                       : 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200'
                 }`}
               >
-                <span>{timeLeft <= 5 ? 'تبقّى 5 ثوانٍ!' : timeLeft <= 10 ? '10 ثوانٍ!' : 'ابدأ التفكير!'}</span>
+                <span>
+                  {timeLeft <= 5
+                    ? 'تَبَقَّى 5 ثَوَانٍ!'
+                    : timeLeft <= 10
+                      ? '10 ثَوَانٍ!'
+                      : 'اِبْدَأِ التَّفْكِيرَ!'}
+                </span>
               </span>
             ) : null}
 
@@ -612,7 +639,7 @@ export default function SmartKidsQuizPage() {
               data-phase={audioPhase}
               data-remaining={timeLeft}
               className="relative w-16 h-16 flex items-center justify-center shrink-0"
-              aria-label={`الوقت المتبقي ${formatLatinNumber(timeLeft)} ثانية`}
+              aria-label={`الْوَقْتُ الْمُتَبَقِّي ${formatLatinNumber(timeLeft)} ثَانِيَةً`}
             >
               <svg className="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
                 <circle
@@ -667,33 +694,46 @@ export default function SmartKidsQuizPage() {
             />
           </div>
 
-          {/* Question Card */}
-          <div className="text-center space-y-3 py-2">
+          {/* Question Card + Non-Interruptible Listen Button */}
+          <div className="text-center space-y-3.5 py-2">
             <div className="text-5xl sm:text-6xl select-none">{currentQuestion.icon}</div>
             <h2
               data-testid="smart-quiz-question-text"
-              className="text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-snug"
+              className="text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-loose"
             >
               {currentQuestion.question}
             </h2>
             {!reveal && (
-              <button
-                type="button"
-                data-testid="smart-quiz-replay-btn"
-                onClick={handleReplayQuestionAudio}
-                className="min-h-[44px] px-4 py-2 rounded-2xl bg-violet-50 hover:bg-violet-100 dark:bg-violet-950/50 text-violet-700 dark:text-violet-200 text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer"
-              >
-                <Volume2 className="w-4 h-4 shrink-0" />
-                <span>إعادة سماع السؤال والخيارات</span>
-              </button>
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  disabled={isListeningLocked}
+                  aria-busy={isListeningLocked}
+                  data-testid="listen-question-btn"
+                  onClick={handleListenButton}
+                  className={`min-h-[48px] px-5 py-2.5 rounded-2xl text-xs font-extrabold inline-flex items-center gap-2 transition-all shadow-xs ${
+                    isListeningLocked
+                      ? 'bg-violet-600 text-white disabled:opacity-100 disabled:bg-violet-600 disabled:text-white cursor-not-allowed ring-2 ring-violet-300 dark:ring-violet-700'
+                      : 'bg-violet-50 hover:bg-violet-100 dark:bg-violet-950/50 text-violet-800 dark:text-violet-200 cursor-pointer'
+                  }`}
+                >
+                  <Volume2 className={`w-4 h-4 shrink-0 ${isListeningLocked ? 'animate-bounce' : ''}`} />
+                  {isListeningLocked ? (
+                    <span data-testid="listen-active-badge">جَارٍ الِاسْتِمَاعُ...</span>
+                  ) : (
+                    <span>اِسْتَمِعْ</span>
+                  )}
+                </button>
+              </div>
             )}
           </div>
 
-          {/* 3 Large High-Contrast Options (Exact Spoken Order 1, 2, 3) */}
+          {/* 3 Large High-Contrast Options (Disabled during reading so audio NEVER cuts off) */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {currentQuestion.options.map((opt, idx) => {
               const isCorrect = idx === currentQuestion.correctIndex;
               const isPicked = reveal?.pickedIndex === idx;
+              const isOptionDisabled = Boolean(reveal) || isListeningLocked;
               let cardClass = opt.bgClass;
               if (reveal) {
                 if (isCorrect) {
@@ -706,20 +746,24 @@ export default function SmartKidsQuizPage() {
                   cardClass =
                     'bg-slate-100 border-slate-200 text-slate-400 dark:bg-slate-800 dark:border-slate-700 opacity-60';
                 }
+              } else if (isListeningLocked) {
+                cardClass = `${opt.bgClass} opacity-80`;
               }
 
               return (
                 <button
                   key={`${currentQuestion.id}-opt-${idx}`}
                   type="button"
-                  disabled={Boolean(reveal)}
+                  disabled={isOptionDisabled}
                   data-testid={`smart-quiz-option-${idx + 1}`}
                   data-audio={opt.audioUrl}
                   data-label={opt.label}
                   data-picked={isPicked ? 'true' : 'false'}
                   data-correct={reveal ? (isCorrect ? 'true' : 'false') : undefined}
                   onClick={() => handleSelectOption(idx)}
-                  className={`min-h-[88px] p-4 rounded-3xl border-2 font-black transition-all flex flex-col items-center justify-center gap-1.5 shadow-xs cursor-pointer disabled:cursor-default active:scale-95 ${cardClass}`}
+                  className={`min-h-[92px] p-4 rounded-3xl border-2 font-black transition-all flex flex-col items-center justify-center gap-1.5 shadow-xs ${
+                    isOptionDisabled ? 'cursor-not-allowed' : 'cursor-pointer active:scale-95'
+                  } ${cardClass}`}
                 >
                   <span
                     dir="ltr"
@@ -728,7 +772,7 @@ export default function SmartKidsQuizPage() {
                     {formatLatinNumber(idx + 1)}
                   </span>
                   <span className="text-3xl leading-none select-none">{opt.emoji}</span>
-                  <span className="text-sm sm:text-base">{opt.label}</span>
+                  <span className="text-sm sm:text-base leading-relaxed">{opt.label}</span>
                 </button>
               );
             })}
@@ -746,16 +790,20 @@ export default function SmartKidsQuizPage() {
                     : 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-950 dark:text-amber-200'
                 }`}
               >
-                <p className="text-sm font-black flex items-center justify-center gap-1.5">
+                <p className="text-sm font-black flex items-center justify-center gap-1.5 leading-loose">
                   {reveal.status === 'correct' ? (
                     <>
                       <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
                       <span>{currentQuestion.praiseText}</span>
                     </>
                   ) : reveal.status === 'timeout' ? (
-                    <span>انتهى الوقت! أعد المحاولة يا بطل — الإجابة الصحيحة: {currentQuestion.answerLabel}</span>
+                    <span>
+                      اِنْتَهَى الْوَقْتُ! أَعِدِ الْمُحَاوَلَةَ يَا بَطَلُ — الْإِجَابَةُ الصَّحِيحَةُ: {currentQuestion.answerLabel}
+                    </span>
                   ) : (
-                    <span>أعد المحاولة يا بطل! الإجابة الصحيحة: {currentQuestion.answerLabel}</span>
+                    <span>
+                      أَعِدِ الْمُحَاوَلَةَ يَا بَطَلُ! الْإِجَابَةُ الصَّحِيحَةُ: {currentQuestion.answerLabel}
+                    </span>
                   )}
                 </p>
               </div>
@@ -766,7 +814,9 @@ export default function SmartKidsQuizPage() {
                 onClick={handleNextQuestion}
                 className="min-h-[52px] w-full rounded-2xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-black shadow-xs cursor-pointer"
               >
-                {qIndex + 1 >= SMART_QUIZ_QUESTIONS.length ? 'عرض النتيجة النهائية' : 'السؤال التالي'}
+                {qIndex + 1 >= SMART_QUIZ_QUESTIONS.length
+                  ? 'عَرْضُ النَّتِيجَةِ النِّهَائِيَّةِ'
+                  : 'السُّؤَالُ التَّالِي'}
               </button>
             </div>
           )}
@@ -790,8 +840,8 @@ export default function SmartKidsQuizPage() {
           </div>
 
           <div className="space-y-2">
-            <h2 className="text-2xl font-black text-slate-900 dark:text-white">
-              أنتم أبطال!
+            <h2 className="text-2xl font-black text-slate-900 dark:text-white leading-relaxed">
+              أَنْتُمْ أَبْطَالٌ!
             </h2>
             <p
               dir="ltr"
@@ -800,9 +850,9 @@ export default function SmartKidsQuizPage() {
             >
               {formatLatinRatio(score, SMART_QUIZ_QUESTIONS.length)}
             </p>
-            <p className="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 flex items-center justify-center gap-1.5">
+            <p className="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 flex items-center justify-center gap-1.5 leading-relaxed">
               <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>أحسنت! أنهيت تحدي ذكاء الأطفال بنجاح.</span>
+              <span>أَحْسَنْتُمْ! أَنْهَيْتُمْ تَحَدِّي ذَكَاءِ الْأَطْفَالِ بِنَجَاحٍ.</span>
             </p>
           </div>
 
@@ -814,7 +864,7 @@ export default function SmartKidsQuizPage() {
               className="min-h-[52px] px-6 rounded-2xl bg-violet-600 hover:bg-violet-700 text-white text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
-              <span>العب مجدداً</span>
+              <span>اِلْعَبْ مُجَدَّدًا</span>
             </button>
             <button
               type="button"
@@ -824,7 +874,7 @@ export default function SmartKidsQuizPage() {
               }}
               className="min-h-[52px] px-6 rounded-2xl bg-slate-100 dark:bg-slate-700 text-slate-800 dark:text-slate-100 text-sm font-bold cursor-pointer"
             >
-              العودة إلى مساحة الطفل
+              الْعَوْدَةُ إِلَى مِسَاحَةِ الطِّفْلِ
             </button>
           </div>
         </section>
