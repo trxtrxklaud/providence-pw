@@ -71,6 +71,7 @@ export interface AnswerEvaluationOptions {
 }
 
 export interface QuizAudioController {
+  isReadingLocked: () => boolean;
   playTimerTickLoop: () => void;
   notifyTimerSecond: (remainingSeconds: number) => void;
   playClip: (url: string, onEnd?: () => void) => void;
@@ -112,7 +113,11 @@ export function createQuizAudioController(): QuizAudioController {
   let activeEl: HTMLAudioElement | null = null;
   let sequenceId = 0;
   let answeringSeqId: number | null = null;
+  let readingLockSeqId: number | null = null;
   let lastPraiseIdx = -1;
+
+  const isReadingLocked = () =>
+    readingLockSeqId !== null && readingLockSeqId === sequenceId;
 
   const stopActiveOnly = () => {
     resetAudioElement(activeEl);
@@ -122,6 +127,7 @@ export function createQuizAudioController(): QuizAudioController {
   const stopAll = () => {
     sequenceId += 1;
     answeringSeqId = null;
+    readingLockSeqId = null;
     stopActiveOnly();
   };
 
@@ -245,13 +251,20 @@ export function createQuizAudioController(): QuizAudioController {
     onQuestionEnded,
     onTimerStart,
   }: StartAudioFirstOptions) => {
+    // حماية الصوت من الانقطاع أو التكرار (Debounce / Playback Lock أثناء قراءة السؤال)
+    if (isReadingLocked()) {
+      return;
+    }
+
     stopAll();
     const mySeq = sequenceId;
+    readingLockSeqId = mySeq;
     onReadingStart?.();
 
-    // المرحلة 1: قراءة السؤال والخيارات (التكتكة صامتة والمؤقت مجمّد عند 25)
+    // المرحلة 1: قراءة السؤال والخيارات بالكامل دون أي انقطاع (المؤقت مجمّد عند 25 والتكتكة صامتة)
     playSequenceInternal(mySeq, questionUrls, () => {
       if (sequenceId !== mySeq) return;
+      readingLockSeqId = null;
       onQuestionEnded?.();
 
       // المرحلة 2: إشارة البدء السريعة ثم انطلاق مؤقت 25 ثانية + التكتكة المحايدة النقية
@@ -293,6 +306,7 @@ export function createQuizAudioController(): QuizAudioController {
   };
 
   return {
+    isReadingLocked,
     playTimerTickLoop,
     notifyTimerSecond,
     playClip,

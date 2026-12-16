@@ -69,7 +69,7 @@ export default function AnthemPage() {
       setIsPlaying(true);
     } catch {
       setIsPlaying(false);
-      setAudioError('تعذّر تشغيل صوت النشيد. تحقق من الصوت وحاول مرة أخرى.');
+      setAudioError('تَعَذَّرَ تَشْغِيلُ صَوْتِ النَّشِيدِ. تَحَقَّقْ مِنَ الصَّوْتِ وَحَاوِلْ مَرَّةً أُخْرَى.');
     }
   };
 
@@ -97,7 +97,7 @@ export default function AnthemPage() {
   if (childScope.loading) {
     return (
       <div className="p-6 text-center text-sm font-bold text-slate-500" dir="rtl">
-        جارٍ تحميل النشيد الوطني...
+        جَارٍ تَحْمِيلُ النَّشِيدِ الْوَطَنِيِّ...
       </div>
     );
   }
@@ -113,17 +113,17 @@ export default function AnthemPage() {
           <Lock className="w-6 h-6" />
         </div>
         <h2 className="text-base font-black text-slate-900 dark:text-white">
-          الوصول غير متاح
+          الْوُصُولُ غَيْرُ مُتَاحٍ
         </h2>
         <p className="text-xs text-slate-600 dark:text-slate-300">
-          {childScope.error || 'غير مصرح بالوصول إلى صفحة هذا التلميذ.'}
+          {childScope.error || 'غَيْرُ مُصَرَّحٍ بِالْوُصُولِ إِلَى صَفْحَةِ هَذَا التِّلْمِيذِ.'}
         </p>
         <Link
           to={childScope.backToListPath}
           className="min-h-[48px] inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
         >
           <ArrowRight className="w-4 h-4" />
-          <span>العودة</span>
+          <span>الْعَوْدَةُ</span>
         </Link>
       </div>
     );
@@ -133,7 +133,12 @@ export default function AnthemPage() {
   const progressPct = safeDuration > 0 ? Math.min(100, (currentTime / safeDuration) * 100) : 0;
 
   return (
-    <div dir="rtl" className="space-y-5 pb-8" data-testid="national-anthem-page">
+    <div
+      dir="rtl"
+      className="space-y-5 pb-8"
+      data-testid="national-anthem-page"
+      style={{ fontFamily: "'IBM Plex Sans Arabic', sans-serif" }}
+    >
       {/* Real Human Choir Audio Element (NO autoplay) */}
       <audio
         ref={audioRef}
@@ -157,7 +162,7 @@ export default function AnthemPage() {
               navigate(`${childScope.basePath}/${childScope.childIdNum}/materials`);
             }}
             className="min-h-[48px] min-w-[48px] flex items-center justify-center rounded-xl bg-white/15 hover:bg-white/25 transition-colors cursor-pointer shrink-0"
-            aria-label="رجوع"
+            aria-label="رُجُوعٌ"
           >
             <ArrowRight className="w-4 h-4" />
           </button>
@@ -181,7 +186,7 @@ export default function AnthemPage() {
             viewBox="0 0 300 200"
             role="img"
             aria-label="علم تونس: قرص أبيض فيه هلال أحمر يحتضن نجمة حمراء خماسية"
-            className="w-44 sm:w-52 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700"
+            className="w-40 sm:w-48 rounded-2xl shadow-md border border-slate-200 dark:border-slate-700"
           >
             <defs>
               <mask id="flagMaskAnthemPage">
@@ -200,7 +205,7 @@ export default function AnthemPage() {
           </svg>
         </div>
 
-        <p className="text-sm font-black text-slate-800 dark:text-slate-100">
+        <p className="text-sm font-black text-slate-800 dark:text-slate-100 leading-relaxed">
           {TUNISIA_ANTHEM_CAPTION}
         </p>
 
@@ -219,12 +224,12 @@ export default function AnthemPage() {
               {isPlaying ? (
                 <>
                   <Pause className="w-5 h-5 fill-current" />
-                  <span>إيقاف مؤقت</span>
+                  <span>إِيقَافٌ مُؤَقَّتٌ</span>
                 </>
               ) : (
                 <>
                   <Play className="w-5 h-5 fill-current" />
-                  <span>استمع إلى النشيد الوطني</span>
+                  <span>اِسْتَمِعْ إِلَى النَّشِيدِ الْوَطَنِيِّ</span>
                 </>
               )}
             </button>
@@ -232,7 +237,7 @@ export default function AnthemPage() {
               type="button"
               data-testid="anthem-audio-restart"
               onClick={() => void handleRestart()}
-              aria-label="إعادة من البداية"
+              aria-label="إِعَادَةٌ مِنَ الْبِدَايَةِ"
               className="min-h-[52px] min-w-[52px] rounded-2xl bg-white dark:bg-slate-800 border border-rose-200 dark:border-slate-600 text-rose-700 dark:text-rose-300 flex items-center justify-center cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
@@ -265,29 +270,53 @@ export default function AnthemPage() {
         </div>
       </div>
 
-      {/* Main School Salute Sections (Verbatim) */}
-      <div className="bg-white dark:bg-slate-800 rounded-3xl p-4 sm:p-5 border border-slate-200 dark:border-slate-700 shadow-xs space-y-4">
+      {/* Official Poetic Verses (صدر وعجز) */}
+      <div
+        data-testid="anthem-poetic-sheet"
+        className="bg-white dark:bg-slate-800 rounded-3xl p-4 sm:p-6 border border-rose-200/70 dark:border-slate-700 shadow-xs space-y-5"
+      >
         {ANTHEM_MAIN_SECTIONS.map((sec, sIdx) => (
-          <div key={`${sec.title}-${sIdx}`} className="space-y-2">
-            <h2 className="text-xs font-black text-[#e70013] dark:text-rose-400 px-2">
-              {sec.title}
-            </h2>
-            <div className="space-y-1.5">
-              {sec.lines.map((line, lIdx) => (
-                <p
-                  key={`${sIdx}-${lIdx}`}
+          <div key={`${sec.title}-${sIdx}`} className="space-y-2.5">
+            <div className="flex items-center justify-center gap-2">
+              <span className="h-px w-8 bg-rose-200 dark:bg-rose-800" />
+              <h2 className="text-xs font-black text-[#e70013] dark:text-rose-400 tracking-wide">
+                {sec.title}
+              </h2>
+              <span className="h-px w-8 bg-rose-200 dark:bg-rose-800" />
+            </div>
+            <div className="space-y-2">
+              {sec.verses.map((verse, vIdx) => (
+                <div
+                  key={`${sIdx}-${vIdx}`}
                   data-testid="anthem-line"
-                  className="w-full px-4 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-700/50 border border-slate-200/80 dark:border-slate-600 text-center text-base font-black text-slate-900 dark:text-white"
+                  className="w-full px-3.5 py-3 rounded-2xl bg-rose-50/40 dark:bg-slate-700/50 border border-rose-100 dark:border-slate-600 grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:gap-3 text-center"
                 >
-                  {line}
-                </p>
+                  <span
+                    data-testid="anthem-sadr"
+                    className="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-loose"
+                  >
+                    {verse.sadr}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="text-xs font-black text-[#e70013] dark:text-rose-400 select-none"
+                  >
+                    ...
+                  </span>
+                  <span
+                    data-testid="anthem-ajuz"
+                    className="text-sm sm:text-base font-black text-slate-900 dark:text-white leading-loose"
+                  >
+                    {verse.ajuz}
+                  </span>
+                </div>
               ))}
             </div>
           </div>
         ))}
       </div>
 
-      {/* Full Anthem Expandable (Verbatim) */}
+      {/* Full Anthem Expandable (Official Poetic Text) */}
       <div className="bg-white dark:bg-slate-800 rounded-3xl border border-slate-200 dark:border-slate-700 shadow-xs overflow-hidden">
         <button
           type="button"
@@ -295,25 +324,33 @@ export default function AnthemPage() {
           onClick={() => setShowFull((v) => !v)}
           className="w-full min-h-[52px] px-5 py-3 flex items-center justify-between text-sm font-black text-slate-900 dark:text-white hover:bg-slate-50 dark:hover:bg-slate-700/40 cursor-pointer"
         >
-          <span>النشيد كاملًا</span>
+          <span>النَّشِيدُ الْوَطَنِيُّ كَامِلًا</span>
           {showFull ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
         </button>
 
         {showFull && (
           <div className="p-4 sm:p-5 pt-0 space-y-4 border-t border-slate-100 dark:border-slate-700">
             {ANTHEM_FULL_SECTIONS.map((sec, sIdx) => (
-              <div key={`full-${sec.title}-${sIdx}`} className="space-y-1.5 pt-3">
-                <h3 className="text-xs font-black text-[#e70013] dark:text-rose-400 px-2">
+              <div key={`full-${sec.title}-${sIdx}`} className="space-y-2 pt-3">
+                <h3 className="text-xs font-black text-[#e70013] dark:text-rose-400 text-center">
                   {sec.title}
                 </h3>
-                {sec.lines.map((line, lIdx) => (
-                  <p
-                    key={`full-${sIdx}-${lIdx}`}
+                {sec.verses.map((verse, vIdx) => (
+                  <div
+                    key={`full-${sIdx}-${vIdx}`}
                     data-testid="anthem-full-line"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-700/40 text-center text-sm font-bold text-slate-900 dark:text-white"
+                    className="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-700/40 grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-1 sm:gap-2 text-center"
                   >
-                    {line}
-                  </p>
+                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-loose">
+                      {verse.sadr}
+                    </span>
+                    <span aria-hidden="true" className="text-xs font-bold text-rose-500">
+                      ...
+                    </span>
+                    <span className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white leading-loose">
+                      {verse.ajuz}
+                    </span>
+                  </div>
                 ))}
               </div>
             ))}
