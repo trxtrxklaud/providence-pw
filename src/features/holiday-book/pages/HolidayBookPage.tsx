@@ -350,6 +350,12 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
   }
   const mathIntervalRef = useRef<number | null>(null);
   const mathRemainingRef = useRef<number>(MATH_QUESTION_TIMER_SECONDS);
+  // refs حيّة لجسر المرحلة 1 (نطق السؤال الخاص TTS بين نهاية المقدمة وإشارة البدء)
+  const mathSpokenTextRef = useRef('');
+  const ttsRef = useRef(tts);
+  ttsRef.current = tts;
+  const ttsSpeakingRef = useRef(false);
+  ttsSpeakingRef.current = tts.speaking;
 
   const clearMathInterval = useCallback(() => {
     if (mathIntervalRef.current !== null) {
@@ -361,6 +367,45 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
   const isMathLesson = selectedLesson?.subject === 'الرياضيات';
   const isHolidayReadingLocked =
     (isMathLesson && mathAudioPhase === 'reading') || (!isMathLesson && tts.speaking);
+
+  // جسر المرحلة 1: بعد انتهاء مقدمة التمرين (math_instruction.mp3) وقبل إشارة البدء،
+  // نُنطق نصّ السؤال الخاص (حقل spoken) بصوت TTS هادئ، مع بقاء قفل القراءة مفعّلاً
+  // والمؤقت مجمّداً عند 25 والتكتكة صامتة (يضمن المتحكم quizAudio.ts ذلك).
+  // مهلة أمان إلزامية: إن كان TTS/الصوت العربي غير متوفّر فلا تُطلق speakQueue حدثاً،
+  // فيكفل المؤقّت انتقالاً حتمياً للمرحلة 2.
+  const readHolidayQuestionBridge = useCallback(() => {
+    const text = mathSpokenTextRef.current;
+    if (!text) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      let settled = false;
+      let activated = false; // هل انتقل TTS فعلاً إلى حالة نطق (للتمييز بين «لم يبدأ بعد» و«انتهى»)
+      const settle = () => {
+        if (settled) return;
+        settled = true;
+        window.clearInterval(poll);
+        window.clearTimeout(safety);
+        // إلغاء أي جلسة TTS متبقية قبل انطلاق إشارة البدء (صوت نشط واحد)
+        try {
+          ttsRef.current.stop();
+        } catch {
+          /* TTS غير متوفر — لا شيء لإلغائه */
+        }
+        resolve();
+      };
+      ttsRef.current.speakPrompt(text);
+      const poll = window.setInterval(() => {
+        const sp = ttsSpeakingRef.current;
+        if (sp) {
+          activated = true;
+          return;
+        }
+        // TTS أصبح خاملًا بعد أن بدأ (أو لم يبدأ أصلًا) → انتقل للمرحلة 2
+        if (activated) settle();
+      }, 120);
+      // مهلة أمان: إن لم ينتهِ TTS خلال 4.5 ث (أو لم يكن متاحًا أصلًا) ننتقل حتميًا
+      const safety = window.setTimeout(settle, 4500);
+    });
+  }, []);
 
   const startHolidayMathRound = useCallback(
     (forceRestart: boolean) => {
@@ -382,6 +427,7 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
           mathRemainingRef.current = MATH_QUESTION_TIMER_SECONDS;
           setMathTimerLeft(MATH_QUESTION_TIMER_SECONDS);
         },
+        onPhase1AudioEnded: readHolidayQuestionBridge,
         onTimerStart: () => {
           setMathAudioPhase('answering');
           mathRemainingRef.current = MATH_QUESTION_TIMER_SECONDS;
@@ -404,7 +450,7 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
         },
       });
     },
-    [clearMathInterval],
+    [clearMathInterval, readHolidayQuestionBridge],
   );
 
   const handleMathListenButton = useCallback(() => {
@@ -552,6 +598,8 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
     }
 
     setShowMathConfetti(false);
+    // نصّ السؤال الخاص لهذا السؤال — يُقرأ عبر جسر المرحلة 1 (TTS هادئ) بعد المقدمة
+    mathSpokenTextRef.current = currentQuestion.spoken ?? '';
     startHolidayMathRound(true);
 
     return () => {

@@ -58,6 +58,13 @@ export interface StartAudioFirstOptions {
   onReadingStart?: () => void;
   onQuestionEnded?: () => void;
   onTimerStart: () => void;
+  /**
+   * جسر المرحلة 1 (اختياري): يُستدعى بعد انتهاء تسلسل questionUrls وقبل إطلاق
+   * إشارة البدء، مع بقاء قفل القراءة (isReadingLocked === true) والمؤقت مجمّداً
+   * عند 25 والتكتكة صامتة. يُتيح لصفحة الدرس نطق نصّ السؤال الخاص (TTS) بصوت هادئ
+   * قبل المرحلة 2. يعود بـ void أو Promise يُنهيها صفحة الدرس (مع مهلة أمان).
+   */
+  onPhase1AudioEnded?: () => void | Promise<void>;
 }
 
 export interface AnswerEvaluationOptions {
@@ -249,6 +256,7 @@ export function createQuizAudioController(): QuizAudioController {
     questionUrls,
     onReadingStart,
     onQuestionEnded,
+    onPhase1AudioEnded,
     onTimerStart,
   }: StartAudioFirstOptions) => {
     // حماية الصوت من الانقطاع أو التكرار (Debounce / Playback Lock أثناء قراءة السؤال)
@@ -264,16 +272,30 @@ export function createQuizAudioController(): QuizAudioController {
     // المرحلة 1: قراءة السؤال والخيارات بالكامل دون أي انقطاع (المؤقت مجمّد عند 25 والتكتكة صامتة)
     playSequenceInternal(mySeq, questionUrls, () => {
       if (sequenceId !== mySeq) return;
-      readingLockSeqId = null;
-      onQuestionEnded?.();
-
-      // المرحلة 2: إشارة البدء السريعة ثم انطلاق مؤقت 25 ثانية + التكتكة المحايدة النقية
-      playSequenceInternal(mySeq, [QUIZ_SFX.startCue], () => {
+      const beginPhase2 = () => {
+        // حماية من أي انقطاع/إيقاف أثناء الجسر: لا نتابع إلا ما دام التسلسل حياً
         if (sequenceId !== mySeq) return;
-        answeringSeqId = mySeq;
-        onTimerStart();
-        startPureTickOnCurrentSeq(mySeq);
-      });
+        readingLockSeqId = null;
+        onQuestionEnded?.();
+
+        // المرحلة 2: إشارة البدء السريعة ثم انطلاق مؤقت 25 ثانية + التكتكة المحايدة النقية
+        playSequenceInternal(mySeq, [QUIZ_SFX.startCue], () => {
+          if (sequenceId !== mySeq) return;
+          answeringSeqId = mySeq;
+          onTimerStart();
+          startPureTickOnCurrentSeq(mySeq);
+        });
+      };
+
+      // جسر المرحلة 1 (اختياري): نطق السؤال الخاص (TTS) مع بقاء القفل والمؤقت مجمّدين
+      if (onPhase1AudioEnded) {
+        Promise.resolve()
+          .then(onPhase1AudioEnded)
+          .then(beginPhase2)
+          .catch(beginPhase2);
+        return;
+      }
+      beginPhase2();
     });
   };
 
