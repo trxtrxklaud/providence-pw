@@ -1,0 +1,482 @@
+[
+  {
+    "id": "hb-count-1",
+    "lessonKey": "numbers123",
+    "type": "choice",
+    "orig": true,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الشمس؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الشمس؟"
+  },
+  {
+    "id": "hb-count-2",
+    "lessonKey": "numbers123",
+    "type": "choice",
+    "orig": true,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد النجوم؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد النجوم؟"
+  },
+  {
+    "id": "hb-count-3",
+    "lessonKey": "numbers123",
+    "type": "choice",
+    "orig": true,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد التفاحات؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد التفاحات؟"
+  },
+  {
+    "id": "hb-count-4",
+    "lessonKey": "numbers45",
+    "type": "choice",
+    "orig": true,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الأقلام؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الأقلام؟"
+  },
+  {
+    "id": "hb-count-5",
+    "lessonKey": "numbers45",
+    "type": "choice",
+    "orig": true,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الفراولة؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الفراولة؟"
+  },
+  {
+    "id": "hb-count-6",
+    "lessonKey": "numbers45",
+    "type": "choice",
+    "orig": true,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد النحلات؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد النحلات؟"
+  },
+  {
+    "id": "hb-count-7",
+    "lessonKey": "numbers15",
+    "type": "choice",
+    "orig": true,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد السيارات الحمراء؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد السيارات الحمراء؟"
+  },
+  {
+    "id": "hb-count-8",
+    "lessonKey": "numbers15",
+    "type": "choice",
+    "orig": true,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد السيارات الزرقاء؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد السيارات الزرقاء؟"
+  },
+  {
+    "id": "hb-count-9",
+    "lessonKey": "numbers15",
+    "type": "choice",
+    "orig": true,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد السيارات الصفراء؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد السيارات الصفراء؟"
+  },
+  {
+    "id": "hb-count-10",
+    "lessonKey": "numbers15",
+    "type": "choice",
+    "orig": true,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد القطط؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد القطط؟"
+  },
+  {
+    "id": "hb-count-11",
+    "lessonKey": "numbers15",
+    "type": "choice",
+    "orig": true,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد القطط؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد القطط؟"
+  },
+  {
+    "id": "hb-count-12",
+    "lessonKey": "numbers15",
+    "type": "choice",
+    "orig": true,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد القطط؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد القطط؟"
+  },
+  {
+    "id": "hb-count-13",
+    "lessonKey": "numbers15",
+    "type": "choice",
+    "orig": true,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الدعسوقات؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الدعسوقات؟"
+  },
+  {
+    "id": "hb-count-14",
+    "lessonKey": "numbers15",
+    "type": "choice",
+    "orig": true,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد العصافير؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد العصافير؟"
+  },
+  {
+    "id": "hb-count-15",
+    "lessonKey": "numbers15",
+    "type": "choice",
+    "orig": true,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد العصافير؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد العصافير؟"
+  },
+  {
+    "id": "hb-count-16",
+    "lessonKey": "numbers123",
+    "type": "choice",
+    "orig": false,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد البالونات؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد البالونات؟"
+  },
+  {
+    "id": "hb-count-17",
+    "lessonKey": "numbers123",
+    "type": "choice",
+    "orig": false,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد البرتقالات؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد البرتقالات؟"
+  },
+  {
+    "id": "hb-count-18",
+    "lessonKey": "numbers123",
+    "type": "choice",
+    "orig": false,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد زهرات عباد الشمس؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد زهرات عباد الشمس؟"
+  },
+  {
+    "id": "hb-count-19",
+    "lessonKey": "numbers123",
+    "type": "choice",
+    "orig": false,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الصيصان؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الصيصان؟"
+  },
+  {
+    "id": "hb-count-20",
+    "lessonKey": "numbers45",
+    "type": "choice",
+    "orig": false,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الموزات؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الموزات؟"
+  },
+  {
+    "id": "hb-count-21",
+    "lessonKey": "numbers45",
+    "type": "choice",
+    "orig": false,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الأسماك؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الأسماك؟"
+  },
+  {
+    "id": "hb-count-22",
+    "lessonKey": "numbers45",
+    "type": "choice",
+    "orig": false,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الفراشات؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الفراشات؟"
+  },
+  {
+    "id": "hb-count-23",
+    "lessonKey": "numbers45",
+    "type": "choice",
+    "orig": false,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الإجاصات؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الإجاصات؟"
+  },
+  {
+    "id": "hb-count-24",
+    "lessonKey": "numbers15",
+    "type": "choice",
+    "orig": false,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد البالونات؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد البالونات؟"
+  },
+  {
+    "id": "hb-count-25",
+    "lessonKey": "numbers15",
+    "type": "choice",
+    "orig": false,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الأرانب؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الأرانب؟"
+  },
+  {
+    "id": "hb-count-26",
+    "lessonKey": "numbers15",
+    "type": "choice",
+    "orig": false,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد المثلجات؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد المثلجات؟"
+  },
+  {
+    "id": "hb-count-27",
+    "lessonKey": "numbers15",
+    "type": "choice",
+    "orig": false,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الكرات؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الكرات؟"
+  },
+  {
+    "id": "hb-count-28",
+    "lessonKey": "numbers15",
+    "type": "choice",
+    "orig": false,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الورود؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد الورود؟"
+  },
+  {
+    "id": "hb-count-29",
+    "lessonKey": "numbers15",
+    "type": "choice",
+    "orig": false,
+    "question": "أَعُدّ وأُلوّن العدد المناسب: كم عدد البطات؟",
+    "spoken": "أَعُدّ وأُلوّن العدد المناسب: كم عدد البطات؟"
+  },
+  {
+    "id": "hb-compare-30",
+    "lessonKey": "compare",
+    "type": "groups",
+    "orig": true,
+    "question": "أُلوّن المجموعة التي تحتوي على عناصر أكثر 🦆",
+    "spoken": "أُلوّن المجموعة التي تحتوي على عناصر أكثر"
+  },
+  {
+    "id": "hb-compare-31",
+    "lessonKey": "compare",
+    "type": "groups",
+    "orig": true,
+    "question": "أُحيط بدائرة المجموعة التي تحتوي على عناصر أقل 🍓",
+    "spoken": "أُحيط بدائرة المجموعة التي تحتوي على عناصر أقل"
+  },
+  {
+    "id": "hb-compare-32",
+    "lessonKey": "compare",
+    "type": "add",
+    "orig": true,
+    "question": "أَرسم نجومًا حتى تتساوى المجموعتان: الأولى فيها 4 نجوم ⭐",
+    "spoken": "أَرسم نجومًا حتى تتساوى المجموعتان: الأولى فيها أربعة نجوم"
+  },
+  {
+    "id": "hb-compare-33",
+    "lessonKey": "numbers45",
+    "type": "add",
+    "orig": true,
+    "question": "أُكمل رسم العناصر لأحصل على 5 تفاحات 🍎",
+    "spoken": "أُكمل رسم العناصر لأحصل على خمس تفاحات"
+  },
+  {
+    "id": "hb-compare-34",
+    "lessonKey": "numbers45",
+    "type": "add",
+    "orig": true,
+    "question": "أُكمل رسم العناصر لأحصل على 4 نجوم ⭐",
+    "spoken": "أُكمل رسم العناصر لأحصل على أربعة نجوم"
+  },
+  {
+    "id": "hb-compare-35",
+    "lessonKey": "numbers123",
+    "type": "add",
+    "orig": true,
+    "question": "أَرسم حسب العدد المطلوب: قلبان ❤️",
+    "spoken": "أَرسم قلبين"
+  },
+  {
+    "id": "hb-compare-36",
+    "lessonKey": "numbers123",
+    "type": "add",
+    "orig": true,
+    "question": "أَرسم حسب العدد المطلوب: 3 كرات ⚽",
+    "spoken": "أَرسم ثلاث كرات"
+  },
+  {
+    "id": "hb-compare-37",
+    "lessonKey": "numbers123",
+    "type": "add",
+    "orig": true,
+    "question": "أَرسم حسب العدد المطلوب: وردة واحدة 🌸",
+    "spoken": "أَرسم وردة واحدة"
+  },
+  {
+    "id": "hb-compare-38",
+    "lessonKey": "compare",
+    "type": "groups",
+    "orig": false,
+    "question": "أَختار المجموعة التي تحتوي على عناصر أكثر 🎈",
+    "spoken": "أَختار المجموعة التي تحتوي على عناصر أكثر"
+  },
+  {
+    "id": "hb-compare-39",
+    "lessonKey": "compare",
+    "type": "groups",
+    "orig": false,
+    "question": "أَختار المجموعة التي تحتوي على عناصر أقل 🐟",
+    "spoken": "أَختار المجموعة التي تحتوي على عناصر أقل"
+  },
+  {
+    "id": "hb-compare-40",
+    "lessonKey": "compare",
+    "type": "groups",
+    "orig": false,
+    "question": "أَختار المجموعة التي تحتوي على عناصر أكثر 🍎",
+    "spoken": "أَختار المجموعة التي تحتوي على عناصر أكثر"
+  },
+  {
+    "id": "hb-compare-41",
+    "lessonKey": "compare",
+    "type": "choice",
+    "orig": false,
+    "question": "أَختار العلامة المناسبة بين العددين ⭐",
+    "spoken": "أَختار العلامة المناسبة بين أربعة واثنين"
+  },
+  {
+    "id": "hb-compare-42",
+    "lessonKey": "compare",
+    "type": "choice",
+    "orig": false,
+    "question": "أَختار العلامة المناسبة بين العددين 🍓",
+    "spoken": "أَختار العلامة المناسبة بين ثلاثة وسبعة"
+  },
+  {
+    "id": "hb-compare-43",
+    "lessonKey": "compare",
+    "type": "choice",
+    "orig": false,
+    "question": "أَختار العلامة المناسبة بين العددين 🎈",
+    "spoken": "أَختار العلامة المناسبة بين خمسة وخمسة"
+  },
+  {
+    "id": "hb-compare-44",
+    "lessonKey": "compare",
+    "type": "add",
+    "orig": false,
+    "question": "أُضيف عناصر حتى تتساوى المجموعتان: الأولى فيها 5 بالونات 🎈",
+    "spoken": "أُضيف بالونات حتى تتساوى المجموعتان: الأولى فيها خمسة بالونات"
+  },
+  {
+    "id": "hb-compare-45",
+    "lessonKey": "compare",
+    "type": "add",
+    "orig": false,
+    "question": "أُكمل العناصر لأحصل على العدد المطلوب: 6 أسماك 🐟",
+    "spoken": "أُكمل العناصر لأحصل على ست أسماك"
+  },
+  {
+    "id": "hb-coins-46",
+    "lessonKey": "coins",
+    "type": "choice",
+    "orig": true,
+    "question": "ما هذا؟ قطعة نقدية أم مبلغ مالي؟",
+    "spoken": "ما هذا؟ قطعة نقدية أم مبلغ مالي؟"
+  },
+  {
+    "id": "hb-coins-47",
+    "lessonKey": "coins",
+    "type": "choice",
+    "orig": true,
+    "question": "ما هذا؟ قطعة نقدية أم مبلغ مالي؟",
+    "spoken": "ما هذا؟ قطعة نقدية أم مبلغ مالي؟"
+  },
+  {
+    "id": "hb-coins-48",
+    "lessonKey": "coins",
+    "type": "choice",
+    "orig": true,
+    "question": "ما اسم هذه القطعة النقدية؟",
+    "spoken": "ما اسم هذه القطعة النقدية؟"
+  },
+  {
+    "id": "hb-coins-49",
+    "lessonKey": "coins",
+    "type": "choice",
+    "orig": true,
+    "question": "ما اسم هذه القطعة النقدية؟",
+    "spoken": "ما اسم هذه القطعة النقدية؟"
+  },
+  {
+    "id": "hb-coins-50",
+    "lessonKey": "coins",
+    "type": "choice",
+    "orig": true,
+    "question": "ما اسم هذه القطعة النقدية؟",
+    "spoken": "ما اسم هذه القطعة النقدية؟"
+  },
+  {
+    "id": "hb-coins-51",
+    "lessonKey": "coins",
+    "type": "choice",
+    "orig": true,
+    "question": "أيّهما أُحيط بدائرة؟ ⭕",
+    "spoken": "أيّهما أُحيط بدائرة؟ القطعة النقدية أم المبلغ المالي؟"
+  },
+  {
+    "id": "hb-coins-52",
+    "lessonKey": "coins",
+    "type": "choice",
+    "orig": true,
+    "question": "ماذا تُسمّى «4 مي»؟",
+    "spoken": "ماذا تُسمّى أربعة مليمات؟"
+  },
+  {
+    "id": "hb-coins-53",
+    "lessonKey": "coins",
+    "type": "choice",
+    "orig": true,
+    "question": "أُكمل: تُسمّى قطعًا نقدية و… في دائرة ⭕",
+    "spoken": "أُكمل: تُسمّى قطعًا نقدية و… في دائرة"
+  },
+  {
+    "id": "hb-coins-54",
+    "lessonKey": "coins",
+    "type": "choice",
+    "orig": false,
+    "question": "كم يساوي المبلغ؟ 2 مي + 2 مي = ؟",
+    "spoken": "كم يساوي اثنان زائد اثنان؟"
+  },
+  {
+    "id": "hb-coins-55",
+    "lessonKey": "coins",
+    "type": "choice",
+    "orig": false,
+    "question": "كم يساوي المبلغ؟ 5 مي + 1 مي = ؟",
+    "spoken": "كم يساوي خمسة زائد واحد؟"
+  },
+  {
+    "id": "hb-coins-56",
+    "lessonKey": "coins",
+    "type": "choice",
+    "orig": false,
+    "question": "كم يساوي المبلغ؟ 5 مي + 2 مي = ؟",
+    "spoken": "كم يساوي خمسة زائد اثنان؟"
+  },
+  {
+    "id": "hb-coins-57",
+    "lessonKey": "coins",
+    "type": "choice",
+    "orig": false,
+    "question": "بأيّ قطعٍ أَصنع مبلغًا قدره 4 مي؟",
+    "spoken": "بأيّ قطعٍ أَصنع مبلغًا قدره أربعة مليمات؟"
+  },
+  {
+    "id": "hb-coins-58",
+    "lessonKey": "coins",
+    "type": "choice",
+    "orig": false,
+    "question": "بأيّ قطعٍ أَصنع مبلغًا قدره 3 مي؟",
+    "spoken": "بأيّ قطعٍ أَصنع مبلغًا قدره ثلاثة مليمات؟"
+  },
+  {
+    "id": "hb-coins-59",
+    "lessonKey": "coins",
+    "type": "choice",
+    "orig": false,
+    "question": "ماذا تُسمّى «7 مي»؟",
+    "spoken": "ماذا تُسمّى سبعة مليمات؟"
+  },
+  {
+    "id": "hb-coins-60",
+    "lessonKey": "coins",
+    "type": "choice",
+    "orig": false,
+    "question": "أيّ قطعةٍ أكبرُ قيمةً؟",
+    "spoken": "أيّ قطعةٍ أكبرُ قيمةً؟"
+  }
+]

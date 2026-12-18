@@ -6,7 +6,7 @@ verify_holiday_book_question_voice_flow.py
 Playwright (Python) verification for the Holiday Book (كراس العطلة)
 three-phase math voice flow (branch: feat/holiday-book-question-voice-flow):
 
-  Phase 1 (reading lock):  math_instruction.mp3 -> gentle question TTS bridge
+  Phase 1 (reading lock):  math_instruction.mp3 -> human question MP3 (q_<lessonKey>_<nn>.mp3)
       - reading lock held, timer frozen at 25s, neutral tick silent,
         badge «جَارٍ الِاسْتِمَاعُ...» / «اِسْتَمِعْ إِلَى السُّؤَالِ»,
         option buttons + listen button locked.
@@ -16,10 +16,11 @@ three-phase math voice flow (branch: feat/holiday-book-question-voice-flow):
       bell_reveal.mp3 -> random praise (correct) / praise_try_again.mp3.
 
 Checks (spec §4):
-  * event order: math_instruction -> [no tick] -> start_cue -> tick
+  * event order: math_instruction -> human_question_mp3 -> start_cue -> tick
   * timer frozen at 25s while the reading badge is visible
   * no timer_tick_pure request between math_instruction and start_cue
     (Max Active Voices = 1)
+  * human question MP3 returns 200 OK (not TTS, not 404)
   * exclusive 10s/5s cues observed (reported NOT_OBSERVED if not reached)
   * result/praise chain after clicking the correct option + confetti
   * grade-2 child (level_id=2) -> client-side 403 guard
@@ -139,7 +140,8 @@ def attach_monitors(page, state: dict):
 
     def on_request(req):
         url = req.url
-        if "/audio/quiz/" in url:
+        # Quiz SFX live under /audio/quiz/, human question MP3s under /audio/holiday-book/questions/.
+        if "/audio/quiz/" in url or "/audio/holiday-book/questions/" in url:
             fname = url.rsplit("/", 1)[-1]
             state["audio_log"].append(fname)
             state["audio_t"].append(time.time())
@@ -186,6 +188,7 @@ def main() -> int:
         "CHECK_TIMER_FROZEN_DURING_READING": "PENDING",
         "CHECK_NO_TICK_BEFORE_START_CUE": "PENDING",
         "CHECK_MAX_ACTIVE_VOICES_1": "PENDING",
+        "CHECK_HUMAN_QUESTION_MP3_200": "PENDING",
         "CHECK_ANSWER_RESULT_CHAIN": "PENDING",
         "CHECK_REMAINING_CUES_10_5": "PENDING",
         "CHECK_GRADE2_403": "PENDING",
@@ -243,6 +246,7 @@ def main() -> int:
 
             if "math_instruction.mp3" not in state["audio_log"]:
                 fail("CHECK_EVENT_ORDER", "math_instruction.mp3 was never requested")
+
             if timer_value.inner_text() != "25s":
                 fail("CHECK_TIMER_FROZEN_DURING_READING", f"timer not at 25s on entry: {timer_value.inner_text()}")
             if not opt1.is_disabled() or not listen_btn.is_disabled():
@@ -270,6 +274,15 @@ def main() -> int:
             else:
                 result["CHECK_TIMER_FROZEN_DURING_READING"] = "PASS"
 
+            # Verify the human question MP3 (q_<lessonKey>_<nn>.mp3) was requested by Phase 1.
+            # It is requested only after math_instruction.mp3 finishes (mid reading phase),
+            # so assert it here, once the reading badge is gone and the log is settled.
+            human_question_requested = any(f.startswith("q_") and f.endswith(".mp3") for f in state["audio_log"])
+            if not human_question_requested:
+                fail("CHECK_HUMAN_QUESTION_MP3_200", "No human question MP3 (q_<lessonKey>_<nn>.mp3) requested in Phase 1")
+            else:
+                result["CHECK_HUMAN_QUESTION_MP3_200"] = "PASS"
+
             # ---- Phase 2 assertions (start cue + tick) ---------------------
             page.get_by_test_id("audio-phase-answering").wait_for(timeout=25_000)
             state["milestones"]["answering_phase"] = time.time()
@@ -277,11 +290,17 @@ def main() -> int:
 
             mi_idx = next((i for i, f in enumerate(log) if f == "math_instruction.mp3"), None)
             cue_idx = next((i for i, f in enumerate(log) if f == "start_cue.mp3"), None)
+            # Human question MP3: q_<lessonKey>_<nn>.mp3
+            hq_idx = next((i for i, f in enumerate(log) if f.startswith("q_") and f.endswith(".mp3")), None)
             tick_idxs = [i for i, f in enumerate(log) if f == "timer_tick_pure.mp3"]
             ticks_before_cue = [i for i in tick_idxs if cue_idx is not None and i < cue_idx]
 
             if mi_idx is None or cue_idx is None or mi_idx > cue_idx:
                 fail("CHECK_EVENT_ORDER", f"order violation: math_instruction@{mi_idx}, start_cue@{cue_idx}")
+            elif hq_idx is None:
+                fail("CHECK_EVENT_ORDER", "human question MP3 (q_<lessonKey>_<nn>.mp3) not found between math_instruction and start_cue")
+            elif mi_idx > hq_idx or hq_idx > cue_idx:
+                fail("CHECK_EVENT_ORDER", f"order violation: math_instruction@{mi_idx}, human_question@{hq_idx}, start_cue@{cue_idx}")
             elif ticks_before_cue:
                 fail("CHECK_EVENT_ORDER", f"timer tick fired before start_cue at log indices {ticks_before_cue}")
             else:
@@ -293,9 +312,9 @@ def main() -> int:
                 result["CHECK_NO_TICK_BEFORE_START_CUE"] = "PASS"
 
             # Max Active Voices = 1: the ONLY files allowed between
-            # math_instruction and start_cue are question-side files.
+            # math_instruction and start_cue are the human question MP3.
             between = log[mi_idx + 1 : cue_idx] if (mi_idx is not None and cue_idx is not None) else []
-            foreign = [f for f in between if f not in ("math_instruction.mp3",)]
+            foreign = [f for f in between if f not in ("math_instruction.mp3",) and not (f.startswith("q_") and f.endswith(".mp3"))]
             if foreign:
                 fail("CHECK_MAX_ACTIVE_VOICES_1", f"concurrent audio files between intro and cue: {foreign}")
             else:

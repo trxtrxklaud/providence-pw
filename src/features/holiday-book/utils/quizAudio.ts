@@ -65,6 +65,14 @@ export interface StartAudioFirstOptions {
    * قبل المرحلة 2. يعود بـ void أو Promise يُنهيها صفحة الدرس (مع مهلة أمان).
    */
   onPhase1AudioEnded?: () => void | Promise<void>;
+  /**
+   * تقرير نتيجة كل خطوة من تسلسل السؤال (questionUrls):
+   * ok=true عند انتهاء المقطع بنجاح (onended)، و ok=false عند الفشل
+   * (onerror/404/رفض المتصفح للتشغيل). يُتيح لصفحة الدرس تفعيل الجسر الصوتي
+   * الاحتياطي (TTS عبر onPhase1AudioEnded) فقط إذا فشل مقطع السؤال البشري فعلاً.
+   * يُستدعى قبل onComplete وعند كل خطوة.
+   */
+  onQuestionStepOutcome?: (index: number, ok: boolean) => void;
 }
 
 export interface AnswerEvaluationOptions {
@@ -205,6 +213,7 @@ export function createQuizAudioController(): QuizAudioController {
     mySeq: number,
     urls: ReadonlyArray<string>,
     onComplete?: () => void,
+    onStepOutcome?: (index: number, ok: boolean) => void,
   ) => {
     if (urls.length === 0 || typeof Audio === 'undefined') {
       if (sequenceId === mySeq) {
@@ -227,14 +236,15 @@ export function createQuizAudioController(): QuizAudioController {
       activeEl = el;
 
       let settled = false;
-      const advance = () => {
+      const advance = (ok: boolean) => {
         if (settled || sequenceId !== mySeq) return;
         settled = true;
+        onStepOutcome?.(idx, ok);
         runStep(idx + 1);
       };
-      el.onended = advance;
-      el.onerror = advance;
-      safePlay(el, advance);
+      el.onended = () => advance(true);
+      el.onerror = () => advance(false);
+      safePlay(el, () => advance(false));
     };
 
     runStep(0);
@@ -257,6 +267,7 @@ export function createQuizAudioController(): QuizAudioController {
     onReadingStart,
     onQuestionEnded,
     onPhase1AudioEnded,
+    onQuestionStepOutcome,
     onTimerStart,
   }: StartAudioFirstOptions) => {
     // حماية الصوت من الانقطاع أو التكرار (Debounce / Playback Lock أثناء قراءة السؤال)
@@ -296,7 +307,7 @@ export function createQuizAudioController(): QuizAudioController {
         return;
       }
       beginPhase2();
-    });
+    }, onQuestionStepOutcome);
   };
 
   const playAnswerEvaluation = ({

@@ -53,6 +53,7 @@ import {
   formatLatinTime,
 } from '../utils/latinDigits';
 import { vocalizeKidsDisplayText } from '../utils/displayTashkeel';
+import { questionMp3Url } from '../utils/holidayBookAudio';
 import {
   createQuizAudioController,
   QUIZ_PRAISE,
@@ -350,12 +351,10 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
   }
   const mathIntervalRef = useRef<number | null>(null);
   const mathRemainingRef = useRef<number>(MATH_QUESTION_TIMER_SECONDS);
-  // refs حيّة لجسر المرحلة 1 (نطق السؤال الخاص TTS بين نهاية المقدمة وإشارة البدء)
-  const mathSpokenTextRef = useRef('');
-  const ttsRef = useRef(tts);
-  ttsRef.current = tts;
-  const ttsSpeakingRef = useRef(false);
-  ttsSpeakingRef.current = tts.speaking;
+  // فشل تحميل/تشغيل MP3 السؤال في الدورة الحالية → يُفعّل fallback TTS في جسر المرحلة 1.
+  const questionMp3FailedRef = useRef(false);
+  // أحدث سؤال معروض: يقرأه startHolidayMathRound (useCallback ثابت) فيبقى على القيمة الحية.
+  const currentQuestionRef = useRef<HolidayActivity | null>(null);
 
   const clearMathInterval = useCallback(() => {
     if (mathIntervalRef.current !== null) {
@@ -367,45 +366,6 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
   const isMathLesson = selectedLesson?.subject === 'الرياضيات';
   const isHolidayReadingLocked =
     (isMathLesson && mathAudioPhase === 'reading') || (!isMathLesson && tts.speaking);
-
-  // جسر المرحلة 1: بعد انتهاء مقدمة التمرين (math_instruction.mp3) وقبل إشارة البدء،
-  // نُنطق نصّ السؤال الخاص (حقل spoken) بصوت TTS هادئ، مع بقاء قفل القراءة مفعّلاً
-  // والمؤقت مجمّداً عند 25 والتكتكة صامتة (يضمن المتحكم quizAudio.ts ذلك).
-  // مهلة أمان إلزامية: إن كان TTS/الصوت العربي غير متوفّر فلا تُطلق speakQueue حدثاً،
-  // فيكفل المؤقّت انتقالاً حتمياً للمرحلة 2.
-  const readHolidayQuestionBridge = useCallback(() => {
-    const text = mathSpokenTextRef.current;
-    if (!text) return Promise.resolve();
-    return new Promise<void>((resolve) => {
-      let settled = false;
-      let activated = false; // هل انتقل TTS فعلاً إلى حالة نطق (للتمييز بين «لم يبدأ بعد» و«انتهى»)
-      const settle = () => {
-        if (settled) return;
-        settled = true;
-        window.clearInterval(poll);
-        window.clearTimeout(safety);
-        // إلغاء أي جلسة TTS متبقية قبل انطلاق إشارة البدء (صوت نشط واحد)
-        try {
-          ttsRef.current.stop();
-        } catch {
-          /* TTS غير متوفر — لا شيء لإلغائه */
-        }
-        resolve();
-      };
-      ttsRef.current.speakPrompt(text);
-      const poll = window.setInterval(() => {
-        const sp = ttsSpeakingRef.current;
-        if (sp) {
-          activated = true;
-          return;
-        }
-        // TTS أصبح خاملًا بعد أن بدأ (أو لم يبدأ أصلًا) → انتقل للمرحلة 2
-        if (activated) settle();
-      }, 120);
-      // مهلة أمان: إن لم ينتهِ TTS خلال 4.5 ث (أو لم يكن متاحًا أصلًا) ننتقل حتميًا
-      const safety = window.setTimeout(settle, 4500);
-    });
-  }, []);
 
   const startHolidayMathRound = useCallback(
     (forceRestart: boolean) => {
@@ -420,14 +380,20 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
       mathRemainingRef.current = MATH_QUESTION_TIMER_SECONDS;
       setMathTimerLeft(MATH_QUESTION_TIMER_SECONDS);
 
+      // مسار ملف السؤال البشري من المصدر الموحّد (holidayBookAudio.ts):
+      // /audio/holiday-book/questions/q_<lessonKey>_<nn>.mp3 (nn = id.split("-")[-1]).
+      // يُقرأ من ref لأن useCallback ثابت — القراءة المباشرة تثبّت قيمة currentQuestion القديمة.
+      const q = currentQuestionRef.current;
+      const questionUrl = q ? questionMp3Url(q) : undefined;
+      questionMp3FailedRef.current = false;
+
       mathAudioRef.current?.startAudioFirstQuestion({
-        questionUrls: [QUIZ_SFX.mathInstruction],
+        questionUrls: [QUIZ_SFX.mathInstruction, questionUrl].filter((u): u is string => Boolean(u)),
         onReadingStart: () => {
           setMathAudioPhase('reading');
           mathRemainingRef.current = MATH_QUESTION_TIMER_SECONDS;
           setMathTimerLeft(MATH_QUESTION_TIMER_SECONDS);
         },
-        onPhase1AudioEnded: readHolidayQuestionBridge,
         onTimerStart: () => {
           setMathAudioPhase('answering');
           mathRemainingRef.current = MATH_QUESTION_TIMER_SECONDS;
@@ -448,9 +414,24 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
             }
           }, 1000);
         },
+        // تقرير نتيجة كل خطوة من تسلسل السؤال: index 0 = math_instruction، index 1 = MP3 السؤال.
+        onQuestionStepOutcome: (index, ok) => {
+          if (index === 1) questionMp3FailedRef.current = !ok;
+        },
+        // جسر المرحلة 1 (بعد اكتمال صوتيات السؤال وقبل start_cue): عند فشل MP3 السؤال فقط
+        // يُقْرَع نص السؤال عبر TTS. speakPrompt بلا onend → سقف زمني 5 ثوانٍ حتى لا يتوقف
+        // التسلسل؛ في نجاح MP3 ترجع undefined فيكمل المتحكم إلى start_cue فوراً.
+        onPhase1AudioEnded: () => {
+          const question = currentQuestionRef.current;
+          if (!questionMp3FailedRef.current || !question) return undefined;
+          tts.speakPrompt(question.question);
+          return new Promise<void>((resolve) => {
+            window.setTimeout(resolve, 5000);
+          });
+        },
       });
     },
-    [clearMathInterval, readHolidayQuestionBridge],
+    [clearMathInterval, tts.speakPrompt],
   );
 
   const handleMathListenButton = useCallback(() => {
@@ -542,6 +523,8 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
   }, [view, questions.length, qIndex]);
 
   const currentQuestion = questions[qIndex] ?? null;
+  // مزامنة ref بأحدث سؤال حتى تقرأ startHolidayMathRound (useCallback ثابت) القيمة الحية.
+  currentQuestionRef.current = currentQuestion;
 
   // Target activity ID for admin toolbar actions
   const activeTargetActivityId =
@@ -598,8 +581,6 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
     }
 
     setShowMathConfetti(false);
-    // نصّ السؤال الخاص لهذا السؤال — يُقرأ عبر جسر المرحلة 1 (TTS هادئ) بعد المقدمة
-    mathSpokenTextRef.current = currentQuestion.spoken ?? '';
     startHolidayMathRound(true);
 
     return () => {
@@ -727,16 +708,9 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
 
   const handleSpeakCurrentQuestion = () => {
     if (!currentQuestion) return;
-    if (currentQuestion.type === 'choice' || currentQuestion.type === 'multi') {
-      tts.speakAll(currentQuestion.question, currentQuestion.choices);
-    } else if (currentQuestion.type === 'groups') {
-      const groupLabels = currentQuestion.groups.map(
-        (g, idx) => `المجموعة ${formatLatinNumber(idx + 1)} فيها ${formatLatinNumber(g.count)} عناصر`,
-      );
-      tts.speakAll(currentQuestion.question, groupLabels);
-    } else {
-      tts.speakAll(currentQuestion.question);
-    }
+    // مسكvoz السؤال البشري عبر الخانة الصوتية الواحدة (Max Active Voices = 1) — التشغيل
+    // يُوقف أي صوت جارٍ (تكتكة أو غيره) ويقرأ سؤال النشاط كاملاً بصوت بشري.
+    mathAudioRef.current?.playClip(questionMp3Url(currentQuestion));
   };
 
   const moveMaze = (dir: 'up' | 'down' | 'left' | 'right') => {
