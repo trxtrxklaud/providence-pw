@@ -88,11 +88,25 @@ export function formatChoicesForSpeech(choices: string[]): string {
     .join('، ');
 }
 
+export interface SpeakPromptOptions {
+  /**
+   * تُستدعى مرة واحدة عند بدء أول utterance فعلياً (onstart).
+   * لا تُستدعى إذا لم يبدأ المحرّك (صوت غير مدعوم / نص فارغ) أو استدُعيت
+   * stop() قبل البدء — على المcaller أن يضع سقفاً زمنياً (cap) كأمان.
+   */
+  onstart?: () => void;
+  /**
+   * تُستدعى مرة واحدة عند نهاية الجلسة (onend/onerror لآخر utterance).
+   * لا تُستدعى عند stop() (تغيير الجلسة) أو عند عدم دعم المحرّك/نص فارغ.
+   */
+  onend?: () => void;
+}
+
 export interface ArabicSpeechController {
   supported: boolean;
   speaking: boolean;
   voiceLang: string | null;
-  speakPrompt: (prompt: string) => void;
+  speakPrompt: (prompt: string, options?: SpeakPromptOptions) => void;
   speakChoices: (choices: string[]) => void;
   speakAll: (prompt: string, choices?: string[]) => void;
   speakLines: (lines: string[]) => void;
@@ -177,7 +191,7 @@ export function useArabicSpeech(): ArabicSpeechController {
   }, [clearScheduledTimer]);
 
   const speakQueue = useCallback(
-    (items: SpeechQueueItem[], targetSession: number) => {
+    (items: SpeechQueueItem[], targetSession: number, options?: SpeakPromptOptions) => {
       if (sessionRef.current !== targetSession) return;
       const validItems = items.filter((it) => it.text.trim().length > 0);
       if (validItems.length === 0) {
@@ -208,12 +222,33 @@ export function useArabicSpeech(): ArabicSpeechController {
       const normalized = normalizeLang(voice.lang);
       const targetLang = normalized.startsWith('ar-tn') ? 'ar-TN' : voice.lang;
 
+      // Hooks fire at most once per session (idempotent) and only while this
+      // session is current (stop()/unmount bumps sessionRef → no-ops).
+      // The early-return paths above (empty text / engine unsupported / no
+      // voice) intentionally fire nothing — callers with timing guarantees
+      // must add their own caps.
+      let startFired = false;
+      let endFired = false;
+      const fireStart = () => {
+        if (sessionRef.current === targetSession && !startFired) {
+          startFired = true;
+          options?.onstart?.();
+        }
+      };
+      const fireEnd = () => {
+        if (sessionRef.current === targetSession && !endFired) {
+          endFired = true;
+          options?.onend?.();
+        }
+      };
+
       const playAt = (index: number) => {
         if (sessionRef.current !== targetSession) return;
         const item = validItems[index];
         if (!item) {
           utteranceRef.current = null;
           setSpeaking(false);
+          fireEnd();
           return;
         }
 
@@ -227,6 +262,7 @@ export function useArabicSpeech(): ArabicSpeechController {
         utterance.onstart = () => {
           if (sessionRef.current === targetSession) {
             setSpeaking(true);
+            fireStart();
           }
         };
 
@@ -236,6 +272,7 @@ export function useArabicSpeech(): ArabicSpeechController {
           if (nextIndex >= validItems.length) {
             utteranceRef.current = null;
             setSpeaking(false);
+            fireEnd();
             return;
           }
           const delay = Math.max(0, item.pauseAfterMs);
@@ -249,6 +286,7 @@ export function useArabicSpeech(): ArabicSpeechController {
           if (sessionRef.current === targetSession) {
             utteranceRef.current = null;
             setSpeaking(false);
+            fireEnd();
           }
         };
 
@@ -263,7 +301,7 @@ export function useArabicSpeech(): ArabicSpeechController {
   );
 
   const speakPrompt = useCallback(
-    (prompt: string) => {
+    (prompt: string, options?: SpeakPromptOptions) => {
       sessionRef.current += 1;
       const mySession = sessionRef.current;
       void splitIntoSpeechSegmentsAsync(prompt).then((segments) => {
@@ -271,7 +309,7 @@ export function useArabicSpeech(): ArabicSpeechController {
           text: seg,
           pauseAfterMs: idx < segments.length - 1 ? SENTENCE_PAUSE_MS : 0,
         }));
-        speakQueue(queue, mySession);
+        speakQueue(queue, mySession, options);
       });
     },
     [speakQueue],

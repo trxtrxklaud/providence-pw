@@ -107,6 +107,25 @@ export default defineConfig({
           'assets/html2canvas-*.js',
           'assets/pwaDb-*.js',
         ],
+        runtimeCaching: [
+          {
+            // Workbox teste la regex contre l'URL complète (url.href) — pas de `^/`.
+            // CacheFirst: service depuis le cache d'abord, réseau seulement au 1er appel.
+            urlPattern: /\/audio\/holiday-book\/questions\/[^/]+\.mp3$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'holiday-book-audio-cache',
+              expiration: {
+                maxEntries: 100,
+                maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+              rangeRequests: true,
+            },
+          },
+        ],
       },
     }),
   ],

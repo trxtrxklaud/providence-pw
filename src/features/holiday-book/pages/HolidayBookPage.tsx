@@ -350,7 +350,11 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
     mathAudioRef.current = createQuizAudioController();
   }
   const mathIntervalRef = useRef<number | null>(null);
-  const mathRemainingRef = useRef<number>(MATH_QUESTION_TIMER_SECONDS);
+  // مهلة انتهاء العدّاد الزمني (ختم زمني): يُحسب المتبقي منها عند كل نبضة — لا يعتمد على
+  // تراكم النبضات، فيبقى دقيقًا حتى لو خنق المتصفّح interval أثناء خمول التبويب.
+  const mathTimerEndRef = useRef<number | null>(null);
+  // جولة رياضيات كانت جارية عند إخفاء التبويب → تُستأنف من البداية عند العودة.
+  const resumeMathRoundOnVisibleRef = useRef(false);
   // فشل تحميل/تشغيل MP3 السؤال في الدورة الحالية → يُفعّل fallback TTS في جسر المرحلة 1.
   const questionMp3FailedRef = useRef(false);
   // أحدث سؤال معروض: يقرأه startHolidayMathRound (useCallback ثابت) فيبقى على القيمة الحية.
@@ -358,9 +362,10 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
 
   const clearMathInterval = useCallback(() => {
     if (mathIntervalRef.current !== null) {
-      window.clearInterval(mathIntervalRef.current);
+      window.clearTimeout(mathIntervalRef.current);
       mathIntervalRef.current = null;
     }
+    mathTimerEndRef.current = null;
   }, []);
 
   const isMathLesson = selectedLesson?.subject === 'الرياضيات';
@@ -374,10 +379,10 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
       }
       clearMathInterval();
       if (forceRestart) {
+        tts.stop();
         mathAudioRef.current?.stopAll();
       }
       setMathAudioPhase('reading');
-      mathRemainingRef.current = MATH_QUESTION_TIMER_SECONDS;
       setMathTimerLeft(MATH_QUESTION_TIMER_SECONDS);
 
       // مسار ملف السؤال البشري من المصدر الموحّد (holidayBookAudio.ts):
@@ -391,19 +396,24 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
         questionUrls: [QUIZ_SFX.mathInstruction, questionUrl].filter((u): u is string => Boolean(u)),
         onReadingStart: () => {
           setMathAudioPhase('reading');
-          mathRemainingRef.current = MATH_QUESTION_TIMER_SECONDS;
           setMathTimerLeft(MATH_QUESTION_TIMER_SECONDS);
         },
         onTimerStart: () => {
           setMathAudioPhase('answering');
-          mathRemainingRef.current = MATH_QUESTION_TIMER_SECONDS;
           setMathTimerLeft(MATH_QUESTION_TIMER_SECONDS);
           clearMathInterval();
-          mathIntervalRef.current = window.setInterval(() => {
-            const next = mathRemainingRef.current - 1;
-            mathRemainingRef.current = next;
-            setMathTimerLeft(next);
-            if (next <= 0) {
+          // ختم زمني: بدء العدّاد الزمني بدلاً من setInterval التراكمي
+          mathTimerEndRef.current = Date.now() + MATH_QUESTION_TIMER_SECONDS * 1000;
+          const tick = () => {
+            const deadline = mathTimerEndRef.current;
+            if (deadline === null) return;
+            const remaining = Math.max(0, deadline - Date.now());
+            const seconds = Math.ceil(remaining / 1000);
+            setMathTimerLeft(seconds);
+            if (seconds > 0) {
+              // عند آخر ثانية (المتبقي ≤ 1000ms) نضبط النبضة على المتبقي بالضبط لتصل 0 في موعدها.
+              mathIntervalRef.current = window.setTimeout(tick, Math.min(1000, remaining));
+            } else {
               clearMathInterval();
               setMathAudioPhase('revealed');
               mathAudioRef.current?.playAnswerEvaluation({
@@ -412,36 +422,67 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
               });
               setFeedback({ ok: false, text: 'اِنْتَهَى الْوَقْتُ! أَعِدِ الْمُحَاوَلَةَ يَا بَطَلُ.' });
             }
-          }, 1000);
+          };
+          mathIntervalRef.current = window.setTimeout(tick, 1000);
         },
         // تقرير نتيجة كل خطوة من تسلسل السؤال: index 0 = math_instruction، index 1 = MP3 السؤال.
         onQuestionStepOutcome: (index, ok) => {
           if (index === 1) questionMp3FailedRef.current = !ok;
         },
-        // جسر المرحلة 1 (بعد اكتمال صوتيات السؤال وقبل start_cue): عند فشل MP3 السؤال فقط
-        // يُقْرَع نص السؤال عبر TTS. speakPrompt بلا onend → سقف زمني 5 ثوانٍ حتى لا يتوقف
-        // التسلسل؛ في نجاح MP3 ترجع undefined فيكمل المتحكم إلى start_cue فوراً.
+        // جسر المرحلة 1 (بعد صوتيات السؤال وقبل start_cue): عند فشل MP3 السؤال فقط
+        // يُقرأ الصياغة القابلة للسّمع (spoken ?? question) عبر TTS، بسقّين زمنيين:
+        //  - سقف بدء 1500ms: إن لم يبدأ المحرّك (مسارات early-return: لا محرّك/صوت)
+        //    يُطلَق start_cue دون إلغاء — لم يبدأ الكلام أصلاً.
+        //  - سقف نهاية أمان 20s: ما دام الكلام جارياً، يُلغى speechSynthesis.cancel() أولًا
+        //    ثم يُطلَق — لا يُطلَق start_cue أبدًا أثناء كلام جارٍ.
         onPhase1AudioEnded: () => {
           const question = currentQuestionRef.current;
           if (!questionMp3FailedRef.current || !question) return undefined;
-          tts.speakPrompt(question.question);
           return new Promise<void>((resolve) => {
-            window.setTimeout(resolve, 5000);
+            let released = false;
+            let startTimer: number | null = null;
+            let endTimer: number | null = null;
+            const release = () => {
+              if (released) return;
+              released = true;
+              if (startTimer !== null) window.clearTimeout(startTimer);
+              if (endTimer !== null) window.clearTimeout(endTimer);
+              resolve();
+            };
+            startTimer = window.setTimeout(release, 1500);
+            tts.speakPrompt(question.spoken ?? question.question, {
+              onstart: () => {
+                if (released) return;
+                if (startTimer !== null) window.clearTimeout(startTimer);
+                startTimer = null;
+                endTimer = window.setTimeout(() => {
+                  // سقف نهاية الأمان: أوقف الكلام الجاري أولًا ثم اُطلِق.
+                  window.speechSynthesis.cancel();
+                  release();
+                }, 20_000);
+              },
+              onend: () => {
+                release();
+              },
+            });
           });
         },
       });
     },
-    [clearMathInterval, tts.speakPrompt],
+    [clearMathInterval, tts.speakPrompt, tts.stop],
   );
 
+  // سياسة التجاهل (قرار 3): الضغط على «استمع» أثناء دورة جارية يُتجاهَل (الحارس أعلاه)
+  // — لا دورة جديدة ولا تداخل؛ إعادة التشغيل من السؤال التالي أو دورة جديدة فقط.
   const handleMathListenButton = useCallback(() => {
     if (locked || mathAudioPhase === 'reading' || mathAudioRef.current?.isReadingLocked()) {
       return;
     }
     clearMathInterval();
+    tts.stop();
     mathAudioRef.current?.stopAll();
     startHolidayMathRound(false);
-  }, [clearMathInterval, locked, mathAudioPhase, startHolidayMathRound]);
+  }, [clearMathInterval, locked, mathAudioPhase, startHolidayMathRound, tts.stop]);
 
   // Add-activity state
   const [addCount, setAddCount] = useState(0);
@@ -581,13 +622,51 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
     }
 
     setShowMathConfetti(false);
+    resumeMathRoundOnVisibleRef.current = false;
     startHolidayMathRound(true);
 
     return () => {
+      tts.stop();
       clearMathInterval();
       mathAudioRef.current?.stopAll();
     };
-  }, [view, isMathLesson, currentQuestion?.id, qIndex, clearMathInterval, startHolidayMathRound]);
+  }, [view, isMathLesson, currentQuestion?.id, qIndex, clearMathInterval, startHolidayMathRound, tts.stop]);
+
+  // إخفاء التبويب (visibilitychange): أوقف كل صوت (MP3 + TTS) وعدّادات السؤال فورًا
+  // — لا صوت يستمر في الخلفية ولا Tick/Cue فوقه. عند العودة تُستأنف جولة الرياضيات
+  // الجارية من البداية (قراءة نظيفة + مؤقّت 25s كامل + صوت واحد فقط).
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        // تُستأنف الجولة فقط إن كانت نشطة (قراءة أو عدّ تنازلي) — لا استئناف بعد الكشف.
+        const roundActive = mathAudioPhase === 'reading' || mathAudioPhase === 'answering';
+        resumeMathRoundOnVisibleRef.current =
+          view === 'quiz' && isMathLesson && roundActive && Boolean(currentQuestionRef.current) && !locked;
+        clearMathInterval();
+        tts.stop();
+        mathAudioRef.current?.stopAll();
+        if (timerRef.current !== null) {
+          window.clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
+        return;
+      }
+
+      if (resumeMathRoundOnVisibleRef.current) {
+        resumeMathRoundOnVisibleRef.current = false;
+        if (view === 'quiz' && isMathLesson && currentQuestionRef.current && !locked) {
+          startHolidayMathRound(true);
+        }
+      }
+      if (view === 'quiz' && timerRef.current === null) {
+        timerRef.current = window.setInterval(() => {
+          setElapsedSeconds((prev) => prev + 1);
+        }, 1000);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [view, isMathLesson, locked, mathAudioPhase, clearMathInterval, startHolidayMathRound, tts.stop]);
 
   useEffect(() => {
     if (view !== 'quiz') {
@@ -710,6 +789,7 @@ export default function HolidayBookPage({ mode }: HolidayBookPageProps = {}) {
     if (!currentQuestion) return;
     // مسكvoz السؤال البشري عبر الخانة الصوتية الواحدة (Max Active Voices = 1) — التشغيل
     // يُوقف أي صوت جارٍ (تكتكة أو غيره) ويقرأ سؤال النشاط كاملاً بصوت بشري.
+    tts.stop();
     mathAudioRef.current?.playClip(questionMp3Url(currentQuestion));
   };
 
