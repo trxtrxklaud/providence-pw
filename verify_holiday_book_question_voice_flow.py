@@ -93,6 +93,70 @@ INSTRUMENT_JS = r"""
   var t0 = performance.now();
   function ts(){ return Math.round(performance.now() - t0); }
   function fname(u){ return u ? String(u).split('/').pop() : ''; }
+  window.__HB_MARK = function(tag){ var t = ts(); log.push({ t:'mark', tag:tag, ts:t }); return t; };
+  window.__HB_NOW = ts;
+
+  // 0) deterministic fake speechSynthesis (headless Chrome has no Arabic voices)
+  var tts = { current:null, startTimer:null, endTimer:null, listeners:{} };
+  function ttsDispatch(type){
+    var a = tts.listeners[type] || [];
+    for (var i = 0; i < a.length; i++) { try { a[i]({ type:type }); } catch(e){} }
+  }
+  function ttsClearTimers(){
+    if (tts.startTimer) { clearTimeout(tts.startTimer); tts.startTimer = null; }
+    if (tts.endTimer) { clearTimeout(tts.endTimer); tts.endTimer = null; }
+  }
+  function FakeUtterance(text){
+    this.text = text || ''; this.lang = ''; this.voice = null;
+    this.rate = 1; this.pitch = 1; this.volume = 1;
+    this.onstart = null; this.onend = null; this.onerror = null;
+  }
+  var fakeVoices = [
+    { name:'Fake Arabic ar-TN', lang:'ar-TN', localService:true, 'default':true, voiceURI:'fake-ar-tn' },
+    { name:'Fake Arabic ar-SA', lang:'ar-SA', localService:true, 'default':false, voiceURI:'fake-ar-sa' }
+  ];
+  var FakeSynth = {
+    speaking:false, pending:false, paused:false,
+    getVoices: function(){ return fakeVoices.slice(); },
+    addEventListener: function(type, fn){ (tts.listeners[type] = tts.listeners[type] || []).push(fn); },
+    removeEventListener: function(type, fn){
+      var a = tts.listeners[type] || []; var i = a.indexOf(fn); if (i >= 0) a.splice(i, 1);
+    },
+    cancel: function(){
+      ttsClearTimers();
+      var old = tts.current;
+      tts.current = null;
+      if (old && typeof old.onerror === 'function') { try { old.onerror({ error:'canceled' }); } catch(e){} }
+    },
+    speak: function(u){
+      ttsClearTimers();
+      tts.current = u;
+      var cfg = window.__HB_TTS_CONFIG || {};
+      var startDelay = (cfg.startDelayMs !== undefined) ? cfg.startDelayMs : 30;
+      var duration = (cfg.durationMs !== undefined) ? cfg.durationMs : 2500;
+      tts.startTimer = setTimeout(function(){
+        if (tts.current !== u) return;
+        tts.startTimer = null;
+        ttsDispatch('start');
+        if (typeof u.onstart === 'function') { try { u.onstart({ type:'start' }); } catch(e){} }
+        tts.endTimer = setTimeout(function(){
+          if (tts.current !== u) return;
+          tts.endTimer = null;
+          tts.current = null;
+          ttsDispatch('end');
+          if (typeof u.onend === 'function') { try { u.onend({ type:'end' }); } catch(e){} }
+        }, duration);
+      }, startDelay);
+    }
+  };
+  try {
+    Object.defineProperty(window, 'speechSynthesis', { configurable:true, get:function(){ return FakeSynth; } });
+    Object.defineProperty(window, 'SpeechSynthesisUtterance', { configurable:true, writable:true, value: FakeUtterance });
+  } catch(e) {
+    try { window.speechSynthesis = FakeSynth; window.SpeechSynthesisUtterance = FakeUtterance; } catch(e2){}
+  }
+  if (!window.__HB_TTS_CONFIG) window.__HB_TTS_CONFIG = { durationMs: 2500, startDelayMs: 30 };
+
   // 1) tag Audio elements with their source filename
   var RealAudio = window.Audio;
   if (RealAudio) {
@@ -105,23 +169,25 @@ INSTRUMENT_JS = r"""
     try { Object.defineProperty(AudioWrapper, 'name', { value:'Audio' }); } catch(e){}
     window.Audio = AudioWrapper;
   }
-  // 2) instrument play() -> capture start + one-shot ended/error/pause
+  // 2) instrument play() with a UNIQUE play id per invocation
   var HME = window.HTMLMediaElement;
+  var playSeq = 0;
   if (HME) {
     var realPlay = HME.prototype.play;
     HME.prototype.play = function(){
       var el = this;
       var f = el.__hb_url || fname(el.currentSrc);
+      var pid = ++playSeq;
       try {
-        log.push({ t:'play', f:f, ts:ts() });
-        el.addEventListener('ended', function(){ log.push({ t:'ended', f:f, ts:ts() }); }, { once:true });
-        el.addEventListener('error', function(){ log.push({ t:'error', f:f, ts:ts() }); }, { once:true });
-        el.addEventListener('pause', function(){ log.push({ t:'pause', f:f, ts:ts() }); }, { once:true });
+        log.push({ t:'play', id:pid, f:f, ts:ts() });
+        el.addEventListener('ended', function(){ log.push({ t:'ended', id:pid, f:f, ts:ts() }); }, { once:true });
+        el.addEventListener('error', function(){ log.push({ t:'error', id:pid, f:f, ts:ts() }); }, { once:true });
+        el.addEventListener('pause', function(){ log.push({ t:'pause', id:pid, f:f, ts:ts() }); }, { once:true });
       } catch(e){}
       return realPlay.apply(this, arguments);
     };
   }
-  // 3) instrument speechSynthesis.speak / cancel + global start/end
+  // 3) wrap speechSynthesis.speak / cancel + global start/end events
   var ss = window.speechSynthesis;
   if (ss) {
     var realSpeak = ss.speak, realCancel = ss.cancel;
@@ -144,26 +210,54 @@ INSTRUMENT_JS = r"""
 })();
 """
 
+AUTOPLAY_BLOCK_JS = r"""
+(function(){
+  if (window.__HB_AUTOPLAY_BLOCKED) return;
+  window.__HB_AUTOPLAY_BLOCKED = true;
+  window.__HB_AUTOPLAY_REJECTED = 0;
+  var HME = window.HTMLMediaElement;
+  if (!HME) return;
+  HME.prototype.play = function(){
+    window.__HB_AUTOPLAY_REJECTED += 1;
+    var el = this;
+    var f = el.__hb_url || (el.currentSrc ? String(el.currentSrc).split('/').pop() : '');
+    try {
+      if (window.__HB_AUDIO) window.__HB_AUDIO.push({ t:'play_rejected', f:f, ts: window.__HB_NOW ? window.__HB_NOW() : 0 });
+    } catch(e){}
+    return Promise.reject(new DOMException('Autoplay blocked (simulated NotAllowedError)', 'NotAllowedError'));
+  };
+})();
+"""
+
 
 def read_events(page) -> list:
     return page.evaluate("() => window.__HB_AUDIO || []")
 
 
 def _mp3_intervals(events: list):
-    """Active windows for each MP3 clip. Single-slot controller -> clips are
-    sequential; a clip ends at its ended/error/pause OR when a different clip
-    plays (stopAll pauses the current one)."""
+    """Active windows for each MP3 clip, tracked by UNIQUE play id (never by
+    filename, so two concurrent plays of the same file stay distinct).
+    An unclosed play is returned with end=None (extends to the window end) —
+    never as a zero-length [s, s] interval."""
     intervals = []
-    active = {}  # filename -> start_ts
+    active = {}  # play id -> (start_ts, filename)
+    seq = 0
     for e in events:
-        f, t = e.get("f"), e.get("ts")
-        if e["t"] == "play" and f:
-            active[f] = t
-        elif e["t"] in ("ended", "error", "pause") and f in active:
-            intervals.append([active[f], t, f])
-            del active[f]
-    for f, s in active.items():
-        intervals.append([s, s, f])  # never ended (still playing) -> treat as open
+        t = e.get("t")
+        f = e.get("f") or ""
+        if t == "play":
+            pid = e.get("id")
+            if pid is None:
+                seq += 1
+                pid = f"legacy-{seq}"
+            active[pid] = (e.get("ts", 0), f)
+        elif t in ("ended", "error", "pause"):
+            pid = e.get("id")
+            if pid in active:
+                s, ff = active.pop(pid)
+                intervals.append([s, e.get("ts"), ff])
+    for _pid, (s, ff) in active.items():
+        intervals.append([s, None, ff])  # open -> extends to window end
     return intervals
 
 
@@ -188,22 +282,44 @@ def _tts_intervals(events: list):
 
 def max_concurrency(intervals: list, lo=None, hi=None) -> int:
     """Max number of simultaneously-active voices in [lo,hi] (None = unbounded).
-    A unit whose window is still open (None end) is treated as active through hi."""
+    A unit whose window is still open (None end) is treated as active through hi.
+    Zero-length intervals are counted, never ignored."""
     lo = lo if lo is not None else 0
     hi = hi if hi is not None else float("inf")
     points = []
+    zero_points = []
     for s, e, _ in intervals:
-        if e is None:
-            e = hi  # still open -> spans the whole rest
-        if s >= hi or e <= lo:
+        eff_e = e if e is not None else hi
+        if eff_e is None:
+            eff_e = hi
+        if s >= hi or eff_e < lo:
             continue
-        points.append((max(s, lo), +1))
-        points.append((min(e, hi), -1))
+        s2 = max(s, lo)
+        e2 = min(eff_e, hi)
+        if s2 > e2:
+            continue
+        if s2 == e2:
+            if s2 >= hi:
+                continue
+            zero_points.append(s2)
+        else:
+            points.append((s2, +1))
+            points.append((e2, -1))
     points.sort(key=lambda p: (p[0], p[1]))  # end before start at same ts
     cur = peak = 0
     for _, d in points:
         cur += d
         peak = max(peak, cur)
+    if zero_points:
+        norm = []
+        for s, e, _ in intervals:
+            eff_e = e if e is not None else hi
+            if s < eff_e:
+                norm.append((s, eff_e))
+        for z in zero_points:
+            containing = sum(1 for s, e in norm if s < z < e)
+            same = sum(1 for zz in zero_points if zz == z)
+            peak = max(peak, containing + same)
     return peak
 
 
@@ -211,45 +327,62 @@ def analyze_no_overlap(events: list, lo=None, hi=None):
     """Return (max_conc, overlapping_pairs, intervals, lo, hi)."""
     ivs = _mp3_intervals(events) + _tts_intervals(events)
     peak = max_concurrency(ivs, lo, hi)
-    # overlapping pairs: two intervals that strictly overlap inside the window
     pairs = []
-    closed = [i for i in ivs if i[1] is not None]
+    max_ts = max([e.get("ts", 0) for e in events], default=0)
+    bound_lo = lo if lo is not None else 0
+    bound_hi = hi if hi is not None else max_ts
+    closed = []
+    for s, e, l in ivs:
+        end = e if e is not None else bound_hi
+        if end < s:
+            end = s
+        if end < bound_lo or s > bound_hi:
+            continue
+        closed.append((max(s, bound_lo), min(end, bound_hi), l))
     for a in range(len(closed)):
         for b in range(a + 1, len(closed)):
             s1, e1, l1 = closed[a]
             s2, e2, l2 = closed[b]
-            if lo is not None and (e1 <= lo or s1 >= (hi or float("inf"))):
-                continue
-            lo1, hi1 = s1, e1
-            lo2, hi2 = s2, e2
-            if lo1 < hi2 and lo2 < hi1 and not (lo1 == lo2 or lo1 == hi2 or lo2 == hi1):
-                pairs.append([l1, l2, lo1, hi1, lo2, hi2])
+            if s1 < e2 and s2 < e1:
+                pairs.append([l1, l2, s1, e1, s2, e2])
     return peak, pairs, ivs
 
 
-def drive_lesson_round(page, base_url, lesson_testid, activity_testid, advance_n=0, advance_opt=2, expect_activity=None):
+def drive_lesson_round(page, base_url, lesson_testid, activity_testid, advance_n=0, advance_opt=2, expect_activity=None, add_target=None):
     """Open a lesson, start at `activity_testid`, read one full round.
     If advance_n>0, answer the first advance_n activities correctly (option
     `advance_opt`, 1-based) and click next, landing on a later activity.
-    Returns the event-based report dict for the FINAL activity read.
-    Reuses the page's instrumented __HB_AUDIO; slices the log to the new round."""
-    from playwright.sync_api import TimeoutError as PWTimeout
+    Raises on any timeout (never swallows it). Returns the event-based report
+    dict for the FINAL activity read."""
+    def read_add_count():
+        loc = page.locator('p:has-text("العدد الحالي") strong').first
+        txt = loc.inner_text().strip().translate(str.maketrans('٠١٢٣٤٥٦٧٨٩', '0123456789'))
+        return int(txt)
 
-    def detect_and_answer(page, advance_opt):
+    def detect_and_answer(page, advance_opt, add_target=None):
         """Detect current activity type and answer correctly."""
-        # Check for add type (has +/ - buttons and a "تحقق" button)
         add_btn = page.locator('button:has-text("أَضِفْ"), button:has-text("أضف")').first
         check_btn = page.locator('button:has-text("تَحَقَّقْ"), button:has-text("تحق")').first
         is_add_type = add_btn.count() > 0 and check_btn.count() > 0
 
         if is_add_type:
-            # For add type: click + until target, then click "تحقق"
-            # hb-compare-32: initial=2, target=4 -> 2 clicks on +
-            # hb-compare-33: initial=3, target=5 -> 2 clicks on +
-            # hb-compare-34: initial=2, target=4 -> 2 clicks on +
-            for _ in range(2):
-                add_btn.click()
+            if add_target is None:
+                raise AssertionError("add activity encountered without add_target (cannot verify addCount == target)")
+            dec_btn = page.locator('button:has-text("أَنْقِصْ"), button:has-text("أنقص")').first
+            cur = read_add_count()
+            guard = 0
+            while cur != add_target and guard < 15:
+                if cur < add_target:
+                    add_btn.click()
+                else:
+                    dec_btn.click()
                 page.wait_for_timeout(200)
+                cur = read_add_count()
+                guard += 1
+            if cur != add_target:
+                raise AssertionError(f"addCount={cur} != target={add_target} before تحقق")
+            if read_add_count() != add_target:
+                raise AssertionError(f"addCount changed before تحقق: {read_add_count()} != {add_target}")
             check_btn.click()
         else:
             # choice or groups type: click answer option
@@ -258,9 +391,11 @@ def drive_lesson_round(page, base_url, lesson_testid, activity_testid, advance_n
 
     # Always navigate to the lesson first (the per-type test sets up the page at TOC)
     page.get_by_test_id("holiday-book-page").wait_for(timeout=60_000)
+    page.get_by_test_id(lesson_testid).wait_for(timeout=30_000)
+    # Capture BEFORE clicking the lesson so the full round (math_instruction -> q_ -> cue) is inside the slice.
+    log_len_0 = len(read_events(page))
     page.get_by_test_id(lesson_testid).click()
     page.get_by_test_id(activity_testid).wait_for(timeout=30_000)
-    log_len_0 = len(read_events(page))
 
     # wait for the reading badge to appear then clear (one full read), with a hard cap
     badge = page.get_by_test_id("listen-active-badge")
@@ -268,7 +403,6 @@ def drive_lesson_round(page, base_url, lesson_testid, activity_testid, advance_n
     cap = time.time() + 20.0
     while time.time() < cap and badge.is_visible():
         page.wait_for_timeout(300)
-    # per-type example: capture this activity's events window
     ev = read_events(page)[log_len_0:]
     fqp_ok, fqp_detail = check_full_question_played(ev)
     peak, pairs, _ = analyze_no_overlap(ev)
@@ -281,65 +415,67 @@ def drive_lesson_round(page, base_url, lesson_testid, activity_testid, advance_n
         "audio_head": [e["f"] for e in ev if e["t"] == "play"][:12],
     }
     # Now advance to the target activity by answering correctly + next
-    # For add type test: start at hb-compare-30 (groups, correctGroupIndex=1->opt2)
-    # 1st advance: answer hb-compare-30 with opt2 -> next -> hb-compare-31 (groups, correctGroupIndex=0->opt1)
-    # 2nd advance: answer hb-compare-31 with opt1 -> next -> hb-compare-32 (add)
-    # So we need different options for each advancement
+    log_len_1 = None
     for i in range(advance_n):
         # Wait for the answering phase (reading badge should be hidden)
         page.wait_for_timeout(500)
-        # Use different option for each advancement
         if advance_n == 2 and i == 1:
-            # Second advancement: we're at hb-compare-31 (groups), correct is option 1
-            detect_and_answer(page, 1)
+            # Second advancement: compare-31 (groups), correct is option 1
+            detect_and_answer(page, 1, add_target=add_target if i == advance_n - 1 else None)
         else:
-            detect_and_answer(page, advance_opt)
+            detect_and_answer(page, advance_opt, add_target=add_target if i == advance_n - 1 else None)
         page.get_by_test_id("holiday-math-confetti").wait_for(timeout=15_000)
         page.wait_for_timeout(600)  # let the praise chain start
         page.get_by_test_id("holiday-next-btn").wait_for(timeout=10_000)
+        # Capture BEFORE clicking next so the next round's first events are included.
+        if i == advance_n - 1:
+            log_len_1 = len(read_events(page))
         page.get_by_test_id("holiday-next-btn").click()
         page.wait_for_timeout(400)
     if advance_n:
-        log_len_1 = len(read_events(page))
-        # Wait for the expected activity (if provided) or discover it
+        # Never swallow TimeoutError here: let it propagate to the caller.
         if expect_activity:
             page.get_by_test_id(expect_activity).wait_for(timeout=30_000)
         badge2 = page.get_by_test_id("listen-active-badge")
-        try:
-            badge2.wait_for(timeout=20_000)
-            cap2 = time.time() + 20.0
-            while time.time() < cap2 and badge2.is_visible():
-                page.wait_for_timeout(300)
-            ev2 = read_events(page)[log_len_1:]
-            fqp2, fqp2d = check_full_question_played(ev2)
-            peak2, pairs2, _ = analyze_no_overlap(ev2)
-            report = {
-                "type_activity": expect_activity or page.evaluate("document.querySelector('[data-testid^=\"holiday-activity-\"]').getAttribute('data-testid')"),
-                "no_overlap_peak": peak2,
-                "no_overlap_pairs": pairs2[:5],
-                "full_question_played": fqp2,
-                "full_question_detail": fqp2d,
-                "audio_head": [e["f"] for e in ev2 if e["t"] == "play"][:12],
-            }
-        except PWTimeout:
-            pass
+        badge2.wait_for(timeout=20_000)
+        cap2 = time.time() + 20.0
+        while time.time() < cap2 and badge2.is_visible():
+            page.wait_for_timeout(300)
+        ev2 = read_events(page)[log_len_1:]
+        fqp2, fqp2d = check_full_question_played(ev2)
+        peak2, pairs2, _ = analyze_no_overlap(ev2)
+        report = {
+            "type_activity": expect_activity or page.evaluate("document.querySelector('[data-testid^=\"holiday-activity-\"]').getAttribute('data-testid')"),
+            "no_overlap_peak": peak2,
+            "no_overlap_pairs": pairs2[:5],
+            "full_question_played": fqp2,
+            "full_question_detail": fqp2d,
+            "audio_head": [e["f"] for e in ev2 if e["t"] == "play"][:12],
+        }
     return report
 
 
 def check_full_question_played(events: list):
-    """The human question MP3 (q_*.mp3) must actually END (ended, not error)
-    before start_cue.mp3 plays — i.e. it finished on its own, not by timeout.
-    Returns (ok, detail): ok is True / False / None (no q_ MP3 in the window,
-    e.g. a TTS-only round where the file 404'd and the bridge took over)."""
-    q_files = [e["f"] for e in events if e["t"] == "play" and e.get("f", "").startswith("q_")]
-    cue = next((e["ts"] for e in events if e["t"] == "play" and e.get("f") == "start_cue.mp3"), None)
-    if not q_files:
-        return None, "no q_*.mp3 played in this round (TTS-only / MP3 failed)"
-    qf = q_files[0]
-    ended_ts = next((e["ts"] for e in events if e["t"] == "ended" and e.get("f") == qf), None)
-    if ended_ts is None:
+    """The question MP3 (q_*.mp3) must actually END (its own play id reaches
+    'ended') before start_cue.mp3 plays. Missing q_*.mp3 is a FAILURE (never
+    PASS/None); intentional fallbacks are validated separately with proof that
+    the TTS bridge actually spoke (speechstart)."""
+    q_play = next(
+        (e for e in events if e.get("t") == "play" and (e.get("f") or "").startswith("q_")),
+        None,
+    )
+    cue = next((e["ts"] for e in events if e.get("t") == "play" and e.get("f") == "start_cue.mp3"), None)
+    if q_play is None:
+        return False, "no q_*.mp3 played in this round"
+    qf = q_play.get("f")
+    qid = q_play.get("id")
+    ended_ev = next(
+        (e for e in events if e.get("t") == "ended" and e.get("f") == qf and (qid is None or e.get("id") == qid)),
+        None,
+    )
+    if ended_ev is None:
         return False, f"{qf} never reached 'ended' (error/abort or not finished)"
-    # Allow small tolerance (50ms) for timing precision in event recording
+    ended_ts = ended_ev.get("ts")
     if cue is not None and ended_ts > cue + 50:
         return False, f"{qf} ended @ {ended_ts} AFTER start_cue @ {cue} — not fully played"
     return True, f"{qf} ended @ {ended_ts} (before start_cue @ {cue})"
@@ -411,7 +547,7 @@ def make_api_handler(state: dict):
 
 
 def attach_monitors(page, state: dict):
-    """Audio-request order log + console/pageerror capture for one page."""
+    """Audio-request order log + question response capture + console/pageerror."""
 
     def on_request(req):
         url = req.url
@@ -420,6 +556,19 @@ def attach_monitors(page, state: dict):
             fname = url.rsplit("/", 1)[-1]
             state["audio_log"].append(fname)
             state["audio_t"].append(time.time())
+
+    def on_response(resp):
+        url = resp.url.split("?")[0]
+        if "/audio/holiday-book/questions/" in url and url.rsplit("/", 1)[-1].startswith("q_") and url.lower().endswith(".mp3"):
+            try:
+                ct = resp.headers.get("content-type", "")
+            except Exception:  # noqa: BLE001
+                ct = ""
+            state["question_responses"].append({
+                "url": url.rsplit("/", 1)[-1],
+                "status": resp.status,
+                "content_type": ct,
+            })
 
     def on_console(msg):
         if msg.type == "error":
@@ -433,6 +582,7 @@ def attach_monitors(page, state: dict):
         state["page_errors"].append(str(err)[:300])
 
     page.on("request", on_request)
+    page.on("response", on_response)
     page.on("console", on_console)
     page.on("pageerror", on_pageerror)
 
@@ -448,6 +598,7 @@ def main() -> int:
         "page_errors": [],
         "aborted_audio_noise": [],
         "api_hits": [],
+        "question_responses": [],
     }
 
     state["milestones"]["t_start"] = time.time()
@@ -489,6 +640,7 @@ def main() -> int:
                 executable_path=CHROME_EXE,
                 viewport={"width": 1280, "height": 900},
                 args=["--autoplay-policy=no-user-gesture-required"],
+                service_workers="block",
             )
             page = ctx.pages[0] if ctx.pages else ctx.new_page()
             attach_monitors(page, state)
@@ -554,14 +706,24 @@ def main() -> int:
             else:
                 result["CHECK_TIMER_FROZEN_DURING_READING"] = "PASS"
 
-            # Verify the human question MP3 (q_<lessonKey>_<nn>.mp3) was requested by Phase 1.
-            # It is requested only after math_instruction.mp3 finishes (mid reading phase),
-            # so assert it here, once the reading badge is gone and the log is settled.
+            # Verify the human question MP3 (q_<lessonKey>_<nn>.mp3) was requested by Phase 1
+            # and that the HTTP response was 200 with an audio/* content-type (not SPA HTML/text).
+            page.wait_for_timeout(150)
             human_question_requested = any(f.startswith("q_") and f.endswith(".mp3") for f in state["audio_log"])
+            good_q_responses = [
+                r for r in state["question_responses"]
+                if r.get("status") == 200 and str(r.get("content_type", "")).lower().startswith("audio/")
+            ]
             if not human_question_requested:
                 fail("CHECK_HUMAN_QUESTION_MP3_200", "No human question MP3 (q_<lessonKey>_<nn>.mp3) requested in Phase 1")
+            elif not good_q_responses:
+                fail(
+                    "CHECK_HUMAN_QUESTION_MP3_200",
+                    f"No q_*.mp3 response with status 200 + audio/* content-type; responses={state['question_responses']}",
+                )
             else:
                 result["CHECK_HUMAN_QUESTION_MP3_200"] = "PASS"
+                result["DETAILS"]["question_responses"] = state["question_responses"][:10]
 
             # ---- Phase 2 assertions (start cue + tick) ---------------------
             page.get_by_test_id("audio-phase-answering").wait_for(timeout=25_000)
@@ -585,11 +747,7 @@ def main() -> int:
                 "max_concurrency": peak_main, "window_s": [window_lo, window_hi], "pairs": pairs_main[:5],
             }
             fqp_ok, fqp_detail = check_full_question_played(ev_now)
-            if fqp_ok is None:
-                # No q_ MP3 played (TTS-only round) -> not applicable here; the human
-                # MP3 200 check above already guards the real flow, so treat as PASS.
-                result["CHECK_FULL_QUESTION_PLAYED"] = "PASS (no q_ MP3 played this round; TTS bridge)"
-            elif fqp_ok:
+            if fqp_ok:
                 result["CHECK_FULL_QUESTION_PLAYED"] = "PASS"
             else:
                 fail("CHECK_FULL_QUESTION_PLAYED", fqp_detail)
@@ -723,7 +881,8 @@ def main() -> int:
                 ptype_ctx = p.chromium.launch_persistent_context(
                     user_data_dir=tempfile.mkdtemp(), executable_path=CHROME_EXE,
                     viewport={"width": 1280, "height": 900},
-                    args=["--autoplay-policy=no-user-gesture-required"])
+                    args=["--autoplay-policy=no-user-gesture-required"],
+                    service_workers="block")
                 ptype_page = ptype_ctx.new_page()
                 ptype_page.add_init_script(INSTRUMENT_JS)
                 ptype_page.route("**/api/**", make_api_handler(state))
@@ -743,36 +902,58 @@ def main() -> int:
                 ptype_page.wait_for_load_state("networkidle")
                 ptype_page.wait_for_timeout(500)  # let round start
                 try:
-                    rep = drive_lesson_round(ptype_page, base_url, lesson, act, advance_n=adv, advance_opt=2, expect_activity=expect_act)
-                    rep_ok = rep.get("no_overlap_peak", 99) <= 1 and rep.get("full_question_played") in (True, None)
-                    result["PER_TYPE"][tag] = {"status": "PASS" if rep_ok else "FAIL", **rep}
+                    rep = drive_lesson_round(
+                        ptype_page, base_url, lesson, act,
+                        advance_n=adv, advance_opt=2, expect_activity=expect_act,
+                        add_target=4 if tag == "add" else None,
+                    )
+                    # Missing q_ MP3 (None) is NO LONGER a pass: full_question_played must be True.
+                    rep_ok = rep.get("no_overlap_peak", 99) <= 1 and rep.get("full_question_played") is True
+                    status = "PASS" if rep_ok else "FAIL"
+                    result["PER_TYPE"][tag] = {"status": status, **rep}
+                    result[f"PER_TYPE_{tag}"] = status
+                    if status != "PASS":
+                        fail(
+                            f"PER_TYPE_{tag}",
+                            f"no_overlap_peak={rep.get('no_overlap_peak')} full_question_played={rep.get('full_question_played')!r} detail={rep.get('full_question_detail')}",
+                        )
                 except Exception as e:  # noqa: BLE001
-                    result["PER_TYPE"][tag] = {"status": "FAIL", "error": repr(e)[:200]}
+                    result["PER_TYPE"][tag] = {"status": "FAIL", "error": repr(e)[:300]}
+                    result[f"PER_TYPE_{tag}"] = "FAIL"
+                    fail(f"PER_TYPE_{tag}", f"exception: {e!r}"[:400])
                 ptype_ctx.close()
 
             # ================= EDGE CASES (no-overlap invariants) ============
             edge = {}
 
             def goto_toc_and_click_lesson(lesson_testid):
-                """Navigate to TOC, wait for it, click the lesson, wait for activity area."""
+                """Navigate to TOC, wait for it, capture log length, click lesson, wait for reading."""
                 page.goto(f"{base_url}/parent/kids/1001/holiday-book", wait_until="domcontentloaded")
                 page.get_by_test_id("holiday-book-page").wait_for(timeout=60_000)
                 page.get_by_test_id(lesson_testid).wait_for(timeout=30_000)
+                log0 = len(read_events(page))
                 page.get_by_test_id(lesson_testid).click()
                 page.get_by_test_id("holiday-activity-hb-coins-46").wait_for(timeout=20_000)
                 badge = page.get_by_test_id("listen-active-badge")
                 badge.wait_for(timeout=15_000)
-                return badge
+                return badge, log0
 
             # --- EC1: double-press the listen button during a round ---
-            badge = goto_toc_and_click_lesson("holiday-lesson-coins")
-            ec1_log0 = len(read_events(page))
+            # In the fixed app the button is disabled while reading (0 clicks); if a
+            # regression enables it, both clicks must be detected as 2 active plays
+            # (unique play ids in _mp3_intervals). Fake TTS is injected in every context.
+            badge, ec1_log0 = goto_toc_and_click_lesson("holiday-lesson-coins")
             listen = page.get_by_test_id("listen-question-btn")
-            if listen.is_visible() and not listen.is_disabled():
-                listen.click()  # first press (may restart the round)
+            clicks = 0
+            was_disabled = listen.is_disabled()
+            if listen.is_visible() and not was_disabled:
+                listen.click()  # first press
+                clicks += 1
                 page.wait_for_timeout(150)
                 try:
-                    listen.click()  # second press while (re)reading
+                    if listen.is_visible() and not listen.is_disabled():
+                        listen.click()  # second press while (re)reading
+                        clicks += 1
                 except Exception:
                     pass
                 cap = time.time() + 20.0
@@ -780,11 +961,19 @@ def main() -> int:
                     page.wait_for_timeout(300)
             ev = read_events(page)[ec1_log0:]
             peak, pairs, _ = analyze_no_overlap(ev)
-            edge["double_press_listen"] = {"PASS": "PASS" if peak <= 1 else "FAIL", "max_conc": peak, "pairs": pairs[:5]}
+            ok = peak <= 1
+            res = {
+                "PASS": "PASS" if ok else "FAIL", "max_conc": peak, "pairs": pairs[:5],
+                "clicks": clicks, "listen_disabled_during_reading": bool(was_disabled),
+                "tts_speechstarts": len([e for e in ev if e.get("t") == "speechstart"]),
+            }
+            edge["double_press_listen"] = res
+            result["EDGE_double_press_listen"] = res["PASS"]
+            if not ok:
+                fail("EDGE_double_press_listen", f"max_conc={peak} pairs={pairs[:5]} clicks={clicks}")
 
             # --- EC2: "next" during reading (next must be unreachable mid-read) ---
-            badge = goto_toc_and_click_lesson("holiday-lesson-coins")
-            ec2_log0 = len(read_events(page))
+            badge, ec2_log0 = goto_toc_and_click_lesson("holiday-lesson-coins")
             nextbtn = page.get_by_test_id("holiday-next-btn")
             next_present_during_reading = nextbtn.count() > 0  # must be 0 while reading
             cap = time.time() + 20.0
@@ -792,21 +981,29 @@ def main() -> int:
                 page.wait_for_timeout(300)
             ev = read_events(page)[ec2_log0:]
             peak, pairs, _ = analyze_no_overlap(ev)
-            edge["next_during_reading"] = {
-                "PASS": "PASS" if (next_present_during_reading == False and peak <= 1) else "FAIL",
+            ok = (next_present_during_reading == False and peak <= 1)
+            res = {
+                "PASS": "PASS" if ok else "FAIL",
                 "next_present_during_reading": next_present_during_reading, "max_conc": peak, "pairs": pairs[:5],
             }
+            edge["next_during_reading"] = res
+            result["EDGE_next_during_reading"] = res["PASS"]
+            if not ok:
+                fail("EDGE_next_during_reading", f"next_present_during_reading={next_present_during_reading} max_conc={peak} pairs={pairs[:5]}")
 
             # --- EC3: hide the tab during reading, then show ---
-            badge = goto_toc_and_click_lesson("holiday-lesson-coins")
-            ec3_log0 = len(read_events(page))
-            # document.hidden is read-only in Chrome -> force it via defineProperty
+            # Must stop all voices while hidden (0 active after a 150ms grace) and
+            # resume a brand-new round (new math_instruction play) on show.
+            badge, ec3_log0 = goto_toc_and_click_lesson("holiday-lesson-coins")
+            page.wait_for_timeout(300)
             page.evaluate("""() => {
+                if (window.__HB_MARK) window.__HB_MARK('hide');
                 Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
                 document.dispatchEvent(new Event('visibilitychange'));
             }""")
             page.wait_for_timeout(700)
             page.evaluate("""() => {
+                if (window.__HB_MARK) window.__HB_MARK('show');
                 Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
                 document.dispatchEvent(new Event('visibilitychange'));
             }""")
@@ -816,18 +1013,35 @@ def main() -> int:
             page.wait_for_timeout(800)
             ev = read_events(page)[ec3_log0:]
             peak, pairs, _ = analyze_no_overlap(ev)
-            edge["tab_hidden_during_reading"] = {"PASS": "PASS" if peak <= 1 else "FAIL", "max_conc": peak, "pairs": pairs[:5]}
+            hide_ts = next((e["ts"] for e in ev if e.get("t") == "mark" and e.get("tag") == "hide"), None)
+            show_ts = next((e["ts"] for e in ev if e.get("t") == "mark" and e.get("tag") == "show"), None)
+            hidden_active = None
+            resumed_rounds = 0
+            if hide_ts is not None and show_ts is not None and show_ts > hide_ts:
+                hidden_active = analyze_no_overlap(ev, hide_ts + 150, show_ts)[0]
+                resumed_rounds = len([
+                    e for e in ev
+                    if e.get("t") == "play" and e.get("f") == "math_instruction.mp3" and e.get("ts", 0) >= show_ts
+                ])
+            ok = peak <= 1 and hidden_active == 0 and resumed_rounds > 0
+            res = {
+                "PASS": "PASS" if ok else "FAIL", "max_conc": peak, "pairs": pairs[:5],
+                "hidden_active_after_stop": hidden_active, "resumed_rounds_after_show": resumed_rounds,
+            }
+            edge["tab_hidden_during_reading"] = res
+            result["EDGE_tab_hidden_during_reading"] = res["PASS"]
+            if not ok:
+                fail("EDGE_tab_hidden_during_reading", f"max_conc={peak} hidden_active={hidden_active} resumed_rounds={resumed_rounds} pairs={pairs[:5]}")
 
             # --- EC4: new round while the TTS bridge is active ---
-            # TTS bridge engages only when the question MP3 fails. So run in an
-            # abort context: start the round (MP3 aborts -> TTS bridge starts),
-            # then hide the tab MID-bridge and show it (the visibilitychange
-            # handler calls startHolidayMathRound(true) -> a brand-new round
-            # while the TTS bridge was active). Must still be zero-overlap.
+            # Abort question MP3s -> fake TTS bridge starts speaking (speechstart).
+            # Hide/show MID-bridge must cancel the TTS (0 active while hidden),
+            # resume a new round (math_instruction play after show) with zero overlap.
             ctx4 = p.chromium.launch_persistent_context(
                 user_data_dir=tempfile.mkdtemp(), executable_path=CHROME_EXE,
                 viewport={"width": 1280, "height": 900},
-                args=["--autoplay-policy=no-user-gesture-required"])
+                args=["--autoplay-policy=no-user-gesture-required"],
+                service_workers="block")
             pg4 = ctx4.new_page()
             pg4.add_init_script(INSTRUMENT_JS)
             pg4.route("**/api/**", make_api_handler(state))
@@ -842,138 +1056,133 @@ def main() -> int:
                 }""")
             pg4.goto(f"{base_url}/parent/kids/1001/holiday-book", wait_until="domcontentloaded")
             pg4.get_by_test_id("holiday-book-page").wait_for(timeout=60_000)
+            pg4.get_by_test_id("holiday-lesson-coins").wait_for(timeout=30_000)
+            ec4_log0 = len(read_events(pg4))
             pg4.get_by_test_id("holiday-lesson-coins").click()
             pg4.get_by_test_id("holiday-activity-hb-coins-46").wait_for(timeout=20_000)
             pg4.get_by_test_id("listen-active-badge").wait_for(timeout=15_000)
-            pg4.wait_for_timeout(1200)  # let the TTS bridge start speaking
-            ec4_log0 = len(read_events(pg4))
+            bridge_started = False
+            deadline4 = time.time() + 15.0
+            while time.time() < deadline4:
+                ev_so_far = read_events(pg4)[ec4_log0:]
+                if any(e.get("t") == "speechstart" for e in ev_so_far):
+                    bridge_started = True
+                    break
+                pg4.wait_for_timeout(150)
+            if bridge_started:
+                pg4.wait_for_timeout(150)  # stay inside the bridge speech
             pg4.evaluate("""() => {
+                if (window.__HB_MARK) window.__HB_MARK('hide');
                 Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
                 document.dispatchEvent(new Event('visibilitychange'));
             }""")
             pg4.wait_for_timeout(700)
             pg4.evaluate("""() => {
+                if (window.__HB_MARK) window.__HB_MARK('show');
                 Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
                 document.dispatchEvent(new Event('visibilitychange'));
             }""")
             cap = time.time() + 30.0
             while time.time() < cap and pg4.get_by_test_id("listen-active-badge").is_visible():
                 pg4.wait_for_timeout(300)
+            pg4.wait_for_timeout(300)
             ev = read_events(pg4)[ec4_log0:]
             peak, pairs, _ = analyze_no_overlap(ev)
-            edge["new_round_during_tts"] = {
-                "PASS": "PASS" if peak <= 1 else "FAIL", "max_conc": peak, "pairs": pairs[:5],
-                "note": "abort + TTS bridge + tab-hide/show -> new round mid-bridge",
+            hide_ts = next((e["ts"] for e in ev if e.get("t") == "mark" and e.get("tag") == "hide"), None)
+            show_ts = next((e["ts"] for e in ev if e.get("t") == "mark" and e.get("tag") == "show"), None)
+            hidden_active = None
+            resumed_rounds = 0
+            if hide_ts is not None and show_ts is not None and show_ts > hide_ts:
+                hidden_active = analyze_no_overlap(ev, hide_ts + 150, show_ts)[0]
+                resumed_rounds = len([
+                    e for e in ev
+                    if e.get("t") == "play" and e.get("f") == "math_instruction.mp3" and e.get("ts", 0) >= show_ts
+                ])
+            speechstarts = len([e for e in ev if e.get("t") == "speechstart"])
+            ok = bridge_started and peak <= 1 and hidden_active == 0 and resumed_rounds > 0
+            res = {
+                "PASS": "PASS" if ok else "FAIL", "max_conc": peak, "pairs": pairs[:5],
+                "bridge_started_before_hide": bridge_started, "tts_speechstarts": speechstarts,
+                "hidden_active_after_stop": hidden_active, "resumed_rounds_after_show": resumed_rounds,
+                "note": "abort + fake TTS bridge + tab-hide/show -> new round mid-bridge",
             }
+            edge["new_round_during_tts"] = res
+            result["EDGE_new_round_during_tts"] = res["PASS"]
+            if not ok:
+                fail(
+                    "EDGE_new_round_during_tts",
+                    f"bridge_started={bridge_started} max_conc={peak} hidden_active={hidden_active} resumed_rounds={resumed_rounds} pairs={pairs[:5]}",
+                )
             ctx4.close()
 
             # ================= EDGE CASES: MP3 FAILURE + TTS BRIDGE ===========
-            # Three sub-cases: abort / 404 / autoplay-forbidden. Each must still
-            # yield zero overlap and a full (or bridge) question read.
-            for sub, handler in (
-                ("mp3_abort", lambda r: r.abort()),
-                ("mp3_404", None),  # 404 handled below with a dedicated fulfill
-                ("autoplay_forbidden", None),  # handled via a fresh context without the flag
-            ):
-                res = {}
+            # abort / 404 / autoplay-forbidden. Fallback is accepted ONLY when the
+            # TTS bridge actually spoke (speechstart > 0) and zero-overlap holds.
+            for sub in ("mp3_abort", "mp3_404", "autoplay_forbidden"):
+                ctx2 = p.chromium.launch_persistent_context(
+                    user_data_dir=tempfile.mkdtemp(), executable_path=CHROME_EXE,
+                    viewport={"width": 1280, "height": 900},
+                    args=([] if sub == "autoplay_forbidden" else ["--autoplay-policy=no-user-gesture-required"]),
+                    service_workers="block")
+                pg = ctx2.new_page()
+                pg.add_init_script(INSTRUMENT_JS)
+                if sub == "autoplay_forbidden":
+                    pg.add_init_script(AUTOPLAY_BLOCK_JS)
+                pg.route("**/api/**", make_api_handler(state))
                 if sub == "mp3_abort":
-                    ctx2 = p.chromium.launch_persistent_context(
-                        user_data_dir=tempfile.mkdtemp(), executable_path=CHROME_EXE,
-                        viewport={"width": 1280, "height": 900},
-                        args=["--autoplay-policy=no-user-gesture-required"])
-                    pg = ctx2.new_page()
-                    pg.add_init_script(INSTRUMENT_JS)
-                    pg.route("**/api/**", make_api_handler(state))
                     pg.route("**/audio/holiday-book/questions/**", lambda r: r.abort())
-                    pg.goto(f"{base_url}/login", wait_until="domcontentloaded")
-                    pg.evaluate(
-                        """() => {
-                            localStorage.setItem('providence_auth_token', 'test-token-77');
-                            localStorage.setItem('providence_auth_user',
-                                JSON.stringify({ id: 77, first_name: 'ولي', role: { name: 'parent' } }));
-                            localStorage.setItem('providence_active_role', 'parent');
-                        }""")
-                    pg.goto(f"{base_url}/parent/kids/1001/holiday-book", wait_until="domcontentloaded")
-                    pg.get_by_test_id("holiday-book-page").wait_for(timeout=60_000)
-                    pg.get_by_test_id("holiday-lesson-coins").click()
-                    pg.get_by_test_id("holiday-activity-hb-coins-46").wait_for(timeout=20_000)
-                    pg.get_by_test_id("listen-active-badge").wait_for(timeout=15_000)
-                    cap = time.time() + 30.0
-                    while time.time() < cap and pg.get_by_test_id("listen-active-badge").is_visible():
-                        pg.wait_for_timeout(300)
-                    ev = read_events(pg)
-                    peak, pairs, _ = analyze_no_overlap(ev)
-                    speaks = [e for e in ev if e["t"] == "speak"]
-                    res = {"PASS": "PASS" if peak <= 1 else "FAIL", "max_conc": peak, "tts_speak_calls": len(speaks), "pairs": pairs[:5]}
-                    ctx2.close()
                 elif sub == "mp3_404":
-                    ctx2 = p.chromium.launch_persistent_context(
-                        user_data_dir=tempfile.mkdtemp(), executable_path=CHROME_EXE,
-                        viewport={"width": 1280, "height": 900},
-                        args=["--autoplay-policy=no-user-gesture-required"])
-                    pg = ctx2.new_page()
-                    pg.add_init_script(INSTRUMENT_JS)
-                    pg.route("**/api/**", make_api_handler(state))
                     pg.route("**/audio/holiday-book/questions/**",
                              lambda r: r.fulfill(status=404, content_type="text/plain", body="not found"))
-                    pg.goto(f"{base_url}/login", wait_until="domcontentloaded")
-                    pg.evaluate(
-                        """() => {
-                            localStorage.setItem('providence_auth_token', 'test-token-77');
-                            localStorage.setItem('providence_auth_user',
-                                JSON.stringify({ id: 77, first_name: 'ولي', role: { name: 'parent' } }));
-                            localStorage.setItem('providence_active_role', 'parent');
-                        }""")
-                    pg.goto(f"{base_url}/parent/kids/1001/holiday-book", wait_until="domcontentloaded")
-                    pg.get_by_test_id("holiday-book-page").wait_for(timeout=60_000)
-                    pg.get_by_test_id("holiday-lesson-coins").click()
-                    pg.get_by_test_id("holiday-activity-hb-coins-46").wait_for(timeout=20_000)
-                    pg.get_by_test_id("listen-active-badge").wait_for(timeout=15_000)
-                    cap = time.time() + 30.0
-                    while time.time() < cap and pg.get_by_test_id("listen-active-badge").is_visible():
-                        pg.wait_for_timeout(300)
-                    ev = read_events(pg)
-                    peak, pairs, _ = analyze_no_overlap(ev)
-                    speaks = [e for e in ev if e["t"] == "speak"]
-                    res = {"PASS": "PASS" if peak <= 1 else "FAIL", "max_conc": peak, "tts_speak_calls": len(speaks), "pairs": pairs[:5]}
-                    ctx2.close()
-                elif sub == "autoplay_forbidden":
-                    # No --autoplay-policy flag: play() rejects -> safePlay catch ->
-                    # ok=false -> TTS bridge. Fresh context without the flag.
-                    ctx2 = p.chromium.launch_persistent_context(
-                        user_data_dir=tempfile.mkdtemp(), executable_path=CHROME_EXE,
-                        viewport={"width": 1280, "height": 900})
-                    pg = ctx2.new_page()
-                    pg.add_init_script(INSTRUMENT_JS)
-                    pg.route("**/api/**", make_api_handler(state))
-                    pg.goto(f"{base_url}/login", wait_until="domcontentloaded")
-                    pg.evaluate(
-                        """() => {
-                            localStorage.setItem('providence_auth_token', 'test-token-77');
-                            localStorage.setItem('providence_auth_user',
-                                JSON.stringify({ id: 77, first_name: 'ولي', role: { name: 'parent' } }));
-                            localStorage.setItem('providence_active_role', 'parent');
-                        }""")
-                    pg.goto(f"{base_url}/parent/kids/1001/holiday-book", wait_until="domcontentloaded")
-                    pg.get_by_test_id("holiday-book-page").wait_for(timeout=60_000)
-                    pg.get_by_test_id("holiday-lesson-coins").click()
-                    pg.get_by_test_id("holiday-activity-hb-coins-46").wait_for(timeout=20_000)
-                    pg.get_by_test_id("listen-active-badge").wait_for(timeout=25_000)
-                    cap = time.time() + 30.0
-                    while time.time() < cap and pg.get_by_test_id("listen-active-badge").is_visible():
-                        pg.wait_for_timeout(300)
-                    ev = read_events(pg)
-                    peak, pairs, _ = analyze_no_overlap(ev)
-                    speaks = [e for e in ev if e["t"] == "speak"]
-                    res = {"PASS": "PASS" if peak <= 1 else "FAIL", "max_conc": peak, "tts_speak_calls": len(speaks), "pairs": pairs[:5]}
-                    ctx2.close()
+                pg.goto(f"{base_url}/login", wait_until="domcontentloaded")
+                pg.evaluate(
+                    """() => {
+                        localStorage.setItem('providence_auth_token', 'test-token-77');
+                        localStorage.setItem('providence_auth_user',
+                            JSON.stringify({ id: 77, first_name: 'ولي', role: { name: 'parent' } }));
+                        localStorage.setItem('providence_active_role', 'parent');
+                    }""")
+                pg.goto(f"{base_url}/parent/kids/1001/holiday-book", wait_until="domcontentloaded")
+                pg.get_by_test_id("holiday-book-page").wait_for(timeout=60_000)
+                pg.get_by_test_id("holiday-lesson-coins").click()
+                pg.get_by_test_id("holiday-activity-hb-coins-46").wait_for(timeout=20_000)
+                badge_pg = pg.get_by_test_id("listen-active-badge")
+                badge_seen = True
+                try:
+                    badge_pg.wait_for(timeout=25_000)
+                except Exception:
+                    badge_seen = False
+                cap = time.time() + 30.0
+                while badge_seen and time.time() < cap and badge_pg.is_visible():
+                    pg.wait_for_timeout(300)
+                pg.wait_for_timeout(150)
+                ev = read_events(pg)
+                peak, pairs, _ = analyze_no_overlap(ev)
+                speaks = [e for e in ev if e.get("t") == "speak"]
+                speechstarts = [e for e in ev if e.get("t") == "speechstart"]
+                speechends = [e for e in ev if e.get("t") == "speechend"]
+                autoplay_rejected = 0
+                if sub == "autoplay_forbidden":
+                    autoplay_rejected = pg.evaluate("() => window.__HB_AUTOPLAY_REJECTED || 0")
+                bridge_spoke = len(speechstarts) > 0
+                autoplay_ok = (sub != "autoplay_forbidden") or autoplay_rejected > 0
+                ok = peak <= 1 and bridge_spoke and autoplay_ok
+                res = {
+                    "PASS": "PASS" if ok else "FAIL", "max_conc": peak,
+                    "tts_speak_calls": len(speaks), "tts_speechstarts": len(speechstarts),
+                    "tts_speechends": len(speechends), "bridge_spoke": bridge_spoke,
+                    "autoplay_rejected": autoplay_rejected, "badge_seen": badge_seen, "pairs": pairs[:5],
+                }
                 edge[sub] = res
+                result[f"EDGE_{sub}"] = res["PASS"]
+                if not ok:
+                    fail(
+                        f"EDGE_{sub}",
+                        f"max_conc={peak} speechstarts={len(speechstarts)} speaks={len(speaks)} autoplay_rejected={autoplay_rejected} pairs={pairs[:5]}",
+                    )
+                ctx2.close()
 
             result["EDGE_CASES"] = edge
-            edge_fail = [k for k, v in edge.items() if v.get("PASS") != "PASS" and v.get("status") != "PASS"]
-            ptype_fail = [k for k, v in result["PER_TYPE"].items() if v.get("status") != "PASS"]
-            if edge_fail or ptype_fail:
-                fail("CHECK_NO_OVERLAP", f"edge/ptype failures: edge={edge_fail} ptype={ptype_fail}")
 
             # ---- Grade-2 child: client-side 403 guard ----------------------
             page.goto(f"{base_url}/parent/kids/2001/holiday-book", wait_until="domcontentloaded")

@@ -123,6 +123,17 @@ export default defineConfig({
                 statuses: [0, 200],
               },
               rangeRequests: true,
+              plugins: [
+                {
+                  // Only real audio responses may enter the cache. A 200 text/html
+                  // SPA fallback for a missing q_*.mp3 must never be cached as audio.
+                  cacheWillUpdate: async ({ response }) => {
+                    if (!response || response.status !== 200) return null;
+                    const contentType = (response.headers.get('content-type') || '').toLowerCase();
+                    return contentType.startsWith('audio/') ? response : null;
+                  },
+                },
+              ],
             },
           },
         ],
