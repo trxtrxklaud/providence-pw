@@ -14,15 +14,13 @@ import type { EmployeeListItem } from '@/types/staff';
 /** الهيئة التدريسية والموظون — قراءة قط، تتطلب manage_employees. */
 const EmployeesListPage: React.FC = () => {
   const { hasPermission } = useAuthStore();
+  const canManageEmployees = hasPermission('manage_employees');
   const [employees, setEmployees] = useState<EmployeeListItem[]>([]);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
 
-  if (!hasPermission('manage_employees')) {
-    return <Unauthorized />;
-  }
-
   useEffect(() => {
+    if (!canManageEmployees) return;
     let cancelled = false;
     (async () => {
       try {
@@ -38,7 +36,11 @@ const EmployeesListPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [canManageEmployees]);
+
+  if (!canManageEmployees) {
+    return <Unauthorized />;
+  }
 
   if (error) {
     return <ErrorState title="تعذّر تحميل قائمة الموظفين" message={error} />;

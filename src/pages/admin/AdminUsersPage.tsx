@@ -14,15 +14,13 @@ import { ROLE_LABELS } from '@/utils/constants';
 /** إدارة المستخدمين — عرض قط (التعديل من المنصة)، تتطلب manage_users. */
 const AdminUsersPage: React.FC = () => {
   const { hasPermission } = useAuthStore();
+  const canManageUsers = hasPermission('manage_users');
   const [users, setUsers] = useState<AdminUserItem[]>([]);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(true);
 
-  if (!hasPermission('manage_users')) {
-    return <Unauthorized />;
-  }
-
   useEffect(() => {
+    if (!canManageUsers) return;
     let cancelled = false;
     (async () => {
       try {
@@ -38,7 +36,11 @@ const AdminUsersPage: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [canManageUsers]);
+
+  if (!canManageUsers) {
+    return <Unauthorized />;
+  }
 
   if (error) {
     return <ErrorState title="تعذّر تحميل المستخدمين" message={error} />;
