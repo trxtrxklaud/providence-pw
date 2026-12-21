@@ -29,11 +29,7 @@ export default function ActivationManagementPage() {
   const canWriteCodes = primaryAdmin || (hasPermission('manage_parent_codes') && !viewOnly);
   const canViewLogs = primaryAdmin || hasPermission('manage_parent_codes') || hasPermission('view_activity_log');
   const isAdmin = ['admin', 'super-admin'].includes(roleName) || (hasPermission && hasPermission('manage_users'));
-
-  // If not admin, block rendering immediately
-  if (!isAdmin || (!canViewCodes && !canViewLogs)) {
-    return <Unauthorized />;
-  }
+  const isAuthorized = isAdmin && (canViewCodes || canViewLogs);
 
   // Active view tab
   const [activeTab, setActiveTab] = useState<'codes' | 'logs'>(canViewCodes ? 'codes' : 'logs');
@@ -99,13 +95,14 @@ export default function ActivationManagementPage() {
   };
 
   useEffect(() => {
+    if (!isAuthorized) return;
     if (canViewCodes) {
       loadCodes(1);
     }
     if (canViewLogs) {
       loadLogs(1);
     }
-  }, [canViewCodes, canViewLogs]);
+  }, [isAuthorized, canViewCodes, canViewLogs]);
 
   // Countdown timer for freshly generated code
   useEffect(() => {
@@ -127,6 +124,11 @@ export default function ActivationManagementPage() {
       if (timerRef.current) clearInterval(timerRef.current);
     };
   }, [generatedCode]);
+
+  // If not authorized, block rendering after all hooks have run
+  if (!isAuthorized) {
+    return <Unauthorized />;
+  }
 
   // Handle Generate
   const handleGenerate = async (e: React.FormEvent) => {
