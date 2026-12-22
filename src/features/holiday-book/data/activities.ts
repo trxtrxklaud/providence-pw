@@ -1384,7 +1384,7 @@ export const HOLIDAY_ACTIVITIES: HolidayActivity[] = [
     "lessonKey": "coins",
     "orig": false,
     "question": "كم يساوي المبلغ؟ 2 مي + 2 مي = ؟",
-    "spoken": "كم يساوي اثنان زائد اثنين؟",
+    "spoken": "كم يساوي اثنان زائد اثنان؟",
     "explain": "2 + 2 = 4 مي",
     "type": "choice",
     "visual": {
@@ -1444,7 +1444,7 @@ export const HOLIDAY_ACTIVITIES: HolidayActivity[] = [
     "lessonKey": "coins",
     "orig": false,
     "question": "كم يساوي المبلغ؟ 5 مي + 2 مي = ؟",
-    "spoken": "كم يساوي خمسة زائد اثنين؟",
+    "spoken": "كم يساوي خمسة زائد اثنان؟",
     "explain": "5 + 2 = 7 مي",
     "type": "choice",
     "visual": {
