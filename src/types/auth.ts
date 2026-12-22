@@ -1,5 +1,12 @@
 export type UserRole = 'admin' | 'staff' | 'teacher' | 'parent' | 'cashier' | 'accountant';
 
+export type ActivationStatus =
+  | 'legacy_unverified'
+  | 'legacy_verified'
+  | 'trial'
+  | 'pending'
+  | 'activated';
+
 export interface Role {
   id: number;
   name: string;
@@ -21,6 +28,9 @@ export interface User {
   role_key?: string | null;
   role_label?: string | null;
   effective_permissions?: string[];
+  activation_status?: ActivationStatus | string | null;
+  activation_source?: string | null;
+  payment_verified_at?: string | null;
   [key: string]: unknown;
 }
 

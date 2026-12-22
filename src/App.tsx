@@ -18,6 +18,7 @@ import SuperAdminLayout from './layouts/SuperAdminLayout';
 // Lazy-loaded secondary screens & heavy portal pages (code splitting)
 const GmailLogin = lazy(() => import('./screens/GmailLogin'));
 const ParentRegister = lazy(() => import('./screens/ParentRegister'));
+const ParentActivatePage = lazy(() => import('./screens/ParentActivatePage'));
 const Dashboard = lazy(() => import('./screens/Dashboard'));
 const Unauthorized = lazy(() => import('./screens/Unauthorized'));
 const Splash = lazy(() => import('./pages/Splash'));
@@ -79,6 +80,7 @@ const TeachersPage = lazy(() => import('./pages/admin/TeachersPage'));
 const TimetablePage = lazy(() => import('./pages/admin/TimetablePage'));
 const TimetableStudioPage = lazy(() => import('./pages/admin/TimetableStudioPage'));
 const ActivationManagementPage = lazy(() => import('./pages/admin/ActivationManagementPage'));
+const ParentPaymentsPage = lazy(() => import('./pages/admin/ParentPaymentsPage'));
 const AdminMessagesPage = lazy(() => import('./pages/admin/AdminMessagesPage'));
 const AdminResourcesPage = lazy(() => import('./pages/admin/AdminResourcesPage'));
 const AdminAttendancePage = lazy(() => import('./pages/admin/AdminAttendancePage'));
@@ -197,6 +199,7 @@ function App() {
         >
           <Route index element={<ParentDashboardPage />} />
           <Route path="dashboard" element={<ParentDashboardPage />} />
+          <Route path="activate" element={<ParentActivatePage />} />
           <Route path="children" element={<ChildrenPage />} />
           <Route path="children/:childId" element={<ChildDetailPage />} />
           <Route path="homework" element={<HomeworkPage />} />
@@ -274,6 +277,7 @@ function App() {
           <Route path="timetable" element={<TimetablePage />} />
           <Route path="unpaid" element={<AdminUnpaidPage />} />
           <Route path="activation" element={<ActivationManagementPage />} />
+          <Route path="parent-payments" element={<ParentPaymentsPage />} />
           <Route path="students" element={<AdminStudentsPage />} />
           <Route path="studio" element={<TimetableStudioPage />} />
           <Route path="messages" element={<AdminMessagesPage />} />

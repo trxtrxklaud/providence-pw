@@ -54,6 +54,7 @@ const ADMIN_PILLS: Array<{
   { to: '/admin/timetable', label: 'الجداول', permission: 'manage_calendar' },
   { to: '/admin/unpaid', label: 'غير الخالصين', permission: 'view_financial_summary' },
   { to: '/admin/activation', label: 'إدارة التفعيل', permission: ['manage_parent_codes', 'view_activity_log'] },
+  { to: '/admin/parent-payments', label: 'توثيق التفعيل والسداد', permission: ['manage_parent_codes', 'view_financial_summary'] },
   { to: '/admin/students', label: 'التلاميذ', permission: 'view_parents_students' },
   { to: '/admin/studio', label: 'الاستوديو', primaryOnly: true },
   { to: '/admin/manage', label: 'إدارة', permission: 'manage_announcements' },

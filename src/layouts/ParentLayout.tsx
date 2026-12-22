@@ -45,7 +45,22 @@ export default function ParentLayout() {
 
   const [unreadCount, setUnreadCount] = useState(0);
   const [dark, setDark] = useState(() => isDarkMode());
+  const [activationNotice, setActivationNotice] = useState<string | null>(null);
   const pullToRefresh = usePullToRefresh();
+
+  useEffect(() => {
+    const onActivationRequired = (evt: Event) => {
+      const detail = (evt as CustomEvent<{ message?: string }>).detail;
+      setActivationNotice(
+        detail?.message || 'انتهت فترة التجربة المجانية. يرجى إدخال كود التفعيل الممنوح من إدارة المدرسة للمتابعة.'
+      );
+      if (location.pathname !== '/parent/activate') {
+        navigate('/parent/activate', { replace: true });
+      }
+    };
+    window.addEventListener('providence:activation-required', onActivationRequired);
+    return () => window.removeEventListener('providence:activation-required', onActivationRequired);
+  }, [location.pathname, navigate]);
 
   useEffect(() => {
     parentAPI
@@ -226,6 +241,23 @@ export default function ParentLayout() {
 
       {/* Main Content Area */}
       <main className="max-w-4xl mx-auto px-4 py-5 pb-32">
+        {activationNotice && (
+          <div
+            role="alert"
+            className="mb-4 p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/60 border border-amber-400 text-amber-950 dark:text-amber-100 text-xs font-bold flex items-center justify-between gap-3"
+          >
+            <span>{activationNotice}</span>
+            {location.pathname !== '/parent/activate' && (
+              <button
+                type="button"
+                onClick={() => navigate('/parent/activate')}
+                className="shrink-0 px-3 py-1.5 rounded-full bg-black text-white text-[11px] font-black cursor-pointer"
+              >
+                إدخال الكود
+              </button>
+            )}
+          </div>
+        )}
         <ParentUpdateNotice />
         <Suspense fallback={<RouteFallback />}>
           <Outlet />

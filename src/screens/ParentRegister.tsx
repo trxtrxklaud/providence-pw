@@ -115,6 +115,18 @@ export default function ParentRegister() {
 
       const resData = response.data?.data;
       if (resData?.access_token) {
+        // إذا كانت فترة التجربة مفتوحة (activation_required === false)، الدخول مباشرةً دون طلب كود التفعيل
+        if (resData.activation_required === false) {
+          login(resData.access_token, resData.user, undefined, 'parent');
+          setSuccessMessage(
+            response.data?.message || 'تم إنشاء حسابك التجريبي بنجاح! مرحباً بك في بوابة أولياء الأمور.'
+          );
+          setTimeout(() => {
+            navigate('/parent/dashboard');
+          }, 500);
+          return;
+        }
+
         // حفظ بيانات المصادقة مؤقتاً والانتقال لخطوة كود التفعيل الممنوح من المدرسة
         setPendingAuth(resData);
         setSuccessMessage('تم التحقق بنجاح! أدخل الآن كود التفعيل الممنوح لك من إدارة المدرسة لإتمام تفعيل الحساب.');
