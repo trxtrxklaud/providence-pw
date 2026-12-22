@@ -12,6 +12,7 @@ type QuizQuestion = KidsGameQuestion | KidsStoryQuestion;
 
 interface KidsQuizProps {
   questions: QuizQuestion[];
+  locale?: 'ar' | 'fr';
   contentId?: number;
   studentId?: number;
   initialSubmission?: KidsSubmissionRecord | null;
@@ -20,11 +21,83 @@ interface KidsQuizProps {
 
 export function KidsQuiz({
   questions,
+  locale,
   contentId,
   studentId,
   initialSubmission = null,
   onSubmitted,
 }: KidsQuizProps) {
+  const copy = locale === 'fr'
+    ? {
+        noQuestions: 'Aucune question disponible pour le moment.',
+        graded: 'La réponse est corrigée et ne peut pas être renvoyée.',
+        result: 'Résultat validé :',
+        score: 'Note :',
+        approved: 'La correction a été validée par l’enseignant.',
+        excellent: 'Excellent ! Très bon résultat 🎉',
+        good: 'Bien joué ! Tu peux encore progresser 👍',
+        retry: 'Continue à t’entraîner, tu vas progresser 💪',
+        yourScore: 'Ton résultat :',
+        saving: 'Enregistrement et envoi des réponses…',
+        gradedApproved: 'Réponse corrigée et validée',
+        sent: 'Tes réponses ont été envoyées à l’enseignant.',
+        previous: 'Une réponse précédente est en attente de correction. Tu peux la renvoyer.',
+        question: 'Question',
+        of: 'sur',
+        scoreLabel: 'Résultat :',
+        right: 'Bonne réponse ! Bravo 🎉',
+        wrong: 'Réponse incorrecte',
+        next: 'Question suivante',
+        finish: 'Terminer et envoyer le résultat',
+        retryButton: 'Recommencer',
+      }
+    : locale === 'ar'
+    ? {
+        noQuestions: 'لَا تُوجَدُ أَسْئِلَةٌ مُتَاحَةٌ حَالِيًّا.',
+        graded: 'لَقَدْ صُحِّحَتِ الْإِجَابَةُ، وَلَا يُمْكِنُ إِعَادَةُ إِرْسَالِهَا.',
+        result: 'النَّتِيجَةُ الْمُعْتَمَدَةُ:',
+        score: 'الدَّرَجَةُ:',
+        approved: 'اعْتَمَدَ الْمُعَلِّمُ التَّصْحِيحَ.',
+        excellent: 'مُمْتَازٌ! نَتِيجَةٌ رَائِعَةٌ 🎉',
+        good: 'جَيِّدٌ! يُمْكِنُكَ التَّحَسُّنُ أَكْثَرَ 👍',
+        retry: 'لَا بَأْسَ، حَاوِلْ مَرَّةً أُخْرَى وَسَتَتَحَسَّنُ 💪',
+        yourScore: 'نَتِيجَتُكَ:',
+        saving: 'جَارٍ حِفْظُ الْإِجَابَاتِ وَإِرْسَالُهَا...',
+        gradedApproved: 'صُحِّحَتِ الْإِجَابَةُ وَاعْتُمِدَتْ.',
+        sent: 'لَقَدْ أُرْسِلَتْ إِجَابَاتُكَ إِلَى الْمُعَلِّمِ بِنَجَاحٍ.',
+        previous: 'لَقَدْ أَرْسَلْتَ إِجَابَةً سَابِقَةً (وَهِيَ قَيْدَ التَّصْحِيحِ) — يُمْكِنُكَ إِعَادَةُ إِرْسَالِهَا قَبْلَ التَّصْحِيحِ.',
+        question: 'السُّؤَالُ',
+        of: 'مِنْ',
+        scoreLabel: 'النَّتِيجَةُ:',
+        right: 'إِجَابَةٌ صَحِيحَةٌ! أَحْسَنْتَ 🎉',
+        wrong: 'إِجَابَةٌ غَيْرُ صَحِيحَةٍ.',
+        next: 'السُّؤَالُ التَّالِي',
+        finish: 'اِنْتَهِ وَأَرْسِلِ النَّتِيجَةَ',
+        retryButton: 'أَعِدِ الْمُحَاوَلَةَ',
+      }
+    : {
+        noQuestions: 'لا توجد أسئلة متاحة حالياً',
+        graded: 'تم تصحيح الإجابة ولا يمكن إعادة الإرسال',
+        result: 'النتيجة المعتمدة:',
+        score: 'الدرجة:',
+        approved: 'تم اعتماد التصحيح من قبل المعلم.',
+        excellent: 'ممتاز! نتيجة رائعة 🎉',
+        good: 'جيد! يمكنك التحسن أكثر 👍',
+        retry: 'لا بأس، حاول مرة أخرى وستتحسن 💪',
+        yourScore: 'نتيجتك:',
+        saving: 'جارٍ حفظ وإرسال الإجابات...',
+        gradedApproved: 'تم تصحيح الإجابة واعتمادها',
+        sent: 'تم إرسال إجاباتك بنجاح إلى المعلم',
+        previous: 'تم إرسال إجابة سابقة (قيد التصحيح) — يمكنك إعادة الإرسال قبل التصحيح.',
+        question: 'السؤال',
+        of: 'من',
+        scoreLabel: 'النتيجة:',
+        right: 'إجابة صحيحة! أحسنت 🎉',
+        wrong: 'إجابة غير صحيحة',
+        next: 'السؤال التالي',
+        finish: 'إنهاء وإرسال النتيجة',
+        retryButton: 'إعادة المحاولة',
+      };
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [score, setScore] = useState(0);
@@ -50,7 +123,7 @@ export function KidsQuiz({
   if (total === 0) {
     return (
       <div className="text-center py-6">
-        <p className="text-xs text-slate-500 dark:text-slate-400">لا توجد أسئلة متاحة حالياً</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400">{copy.noQuestions}</p>
       </div>
     );
   }
@@ -63,14 +136,14 @@ export function KidsQuiz({
           <Lock className="w-5 h-5" />
         </div>
         <h4 className="text-sm font-black text-emerald-800 dark:text-emerald-200">
-          تم تصحيح الإجابة ولا يمكن إعادة الإرسال
+          {copy.graded}
         </h4>
         {gradedRes ? (
           <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
-            النتيجة المعتمدة: {gradedRes.correct} من {gradedRes.total} (الدرجة: {gradedRes.score})
+            {copy.result} {gradedRes.correct} {copy.of} {gradedRes.total} ({copy.score} {gradedRes.score})
           </p>
         ) : (
-          <p className="text-xs text-slate-600 dark:text-slate-300">تم اعتماد التصحيح من قبل المعلم.</p>
+          <p className="text-xs text-slate-600 dark:text-slate-300">{copy.approved}</p>
         )}
       </div>
     );
@@ -104,25 +177,25 @@ export function KidsQuiz({
     const pct = Math.round((score / total) * 100);
     const message =
       pct >= 80
-        ? 'ممتاز! نتيجة رائعة 🎉'
+        ? copy.excellent
         : pct >= 50
-          ? 'جيد! يمكنك التحسن أكثر 👍'
-          : 'لا بأس، حاول مرة أخرى وستتحسن 💪';
+          ? copy.good
+          : copy.retry;
 
     return (
-      <div className="space-y-4 text-center">
+      <div dir={locale ? (locale === 'ar' ? 'rtl' : 'ltr') : undefined} className="space-y-4 text-center">
         <div className="mx-auto w-16 h-16 rounded-3xl bg-indigo-50 dark:bg-indigo-950/40 flex items-center justify-center text-2xl">
           {pct >= 80 ? '🏆' : pct >= 50 ? '⭐' : '📖'}
         </div>
         <div>
           <h4 className="text-base font-black text-slate-900 dark:text-white">
-            نتيجتك: {score} من {total}
+            {copy.yourScore} {score} {copy.of} {total}
           </h4>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">{message}</p>
         </div>
 
         {submitting && (
-          <p className="text-xs font-bold text-indigo-600 dark:text-indigo-400">جارٍ حفظ وإرسال الإجابات...</p>
+          <p className="text-xs font-bold text-indigo-600 dark:text-indigo-400">{copy.saving}</p>
         )}
 
         {submitError && (
@@ -137,8 +210,8 @@ export function KidsQuiz({
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>
               {submission.status === 'graded'
-                ? 'تم تصحيح الإجابة واعتمادها'
-                : 'تم إرسال إجاباتك بنجاح إلى المعلم'}
+                ? copy.gradedApproved
+                : copy.sent}
             </span>
           </div>
         )}
@@ -152,7 +225,7 @@ export function KidsQuiz({
               className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-xs transition-colors cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
-              إعادة المحاولة
+              {copy.retryButton}
             </button>
           </div>
         )}
@@ -189,18 +262,18 @@ export function KidsQuiz({
   };
 
   return (
-    <div className="space-y-4">
+    <div dir={locale ? (locale === 'ar' ? 'rtl' : 'ltr') : undefined} className="space-y-4">
       {submission && submission.status === 'submitted' && (
         <div className="px-3 py-2 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
-          تم إرسال إجابة سابقة (قيد التصحيح) — يمكنك إعادة الإرسال قبل التصحيح.
+          {copy.previous}
         </div>
       )}
 
       <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400">
         <span>
-          السؤال {index + 1} من {total}
+          {copy.question} {index + 1} {copy.of} {total}
         </span>
-        <span>النتيجة: {score}</span>
+        <span>{copy.scoreLabel} {score}</span>
       </div>
 
       <p className="text-sm font-extrabold text-slate-900 dark:text-white leading-6">{question.prompt}</p>
@@ -229,7 +302,7 @@ export function KidsQuiz({
               disabled={selected !== null}
               className={`flex items-center justify-between gap-3 text-right text-xs font-bold rounded-xl border px-4 py-3 transition-colors ${cls} ${selected !== null ? 'cursor-default' : 'cursor-pointer'}`}
             >
-              <span>{opt}</span>
+              <span dir={locale && /[<>]/.test(opt) ? 'ltr' : undefined}>{opt}</span>
               {selected !== null && isRight ? (
                 <Check className="w-4 h-4 shrink-0 text-emerald-500" />
               ) : selected !== null && isSelected ? (
@@ -251,7 +324,7 @@ export function KidsQuiz({
           <p
             className={`font-black ${isCorrect ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}`}
           >
-            {isCorrect ? 'إجابة صحيحة! أحسنت 🎉' : 'إجابة غير صحيحة'}
+            {isCorrect ? copy.right : copy.wrong}
           </p>
           <p className="text-slate-700 dark:text-slate-300">{question.explanation}</p>
           <button
@@ -259,7 +332,7 @@ export function KidsQuiz({
             onClick={next}
             className="mt-1 inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
           >
-            {index + 1 < total ? 'السؤال التالي' : 'إنهاء وإرسال النتيجة'}
+            {index + 1 < total ? copy.next : copy.finish}
           </button>
         </div>
       ) : null}

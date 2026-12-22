@@ -5,7 +5,7 @@ import ts from 'typescript';
 const ROOT = process.cwd();
 const ACTIVITIES_FILE = 'src/features/holiday-book/data/activities.ts';
 const ANTHEM_FILE = 'src/features/holiday-book/data/anthem.ts';
-const OUTPUT_CSV = 'docs/reviews/arabic-content-audit.csv';
+const OUTPUT_CSV = path.join('C:\\Users\\User\\voice_work', 'arabic-content-audit.csv');
 
 function loadTsModule(relPath) {
   const full = path.join(ROOT, relPath);
@@ -70,8 +70,9 @@ addEntry('anthem:name', ANTHEM_FILE, anthemMod.TUNISIA_ANTHEM_NAME);
 addEntry('anthem:caption', ANTHEM_FILE, anthemMod.TUNISIA_ANTHEM_CAPTION);
 (anthemMod.ANTHEM_FULL_SECTIONS || []).forEach((sec, si) => {
   addEntry(`anthem:sec:${si + 1}:title`, ANTHEM_FILE, sec.title);
-  sec.lines.forEach((line, li) => {
-    addEntry(`anthem:sec:${si + 1}:line:${li + 1}`, ANTHEM_FILE, line);
+  (sec.verses || []).forEach((verse, vi) => {
+    addEntry(`anthem:sec:${si + 1}:verse:${vi + 1}:sadr`, ANTHEM_FILE, verse.sadr);
+    addEntry(`anthem:sec:${si + 1}:verse:${vi + 1}:ajuz`, ANTHEM_FILE, verse.ajuz);
   });
 });
 
@@ -190,8 +191,7 @@ const csvLines = [
   ),
 ];
 
-fs.mkdirSync(path.dirname(path.join(ROOT, OUTPUT_CSV)), { recursive: true });
-fs.writeFileSync(path.join(ROOT, OUTPUT_CSV), '\uFEFF' + csvLines.join('\n') + '\n', 'utf8');
+fs.writeFileSync(OUTPUT_CSV, '\uFEFF' + csvLines.join('\n') + '\n', 'utf8');
 
 console.log(
   JSON.stringify(
@@ -201,7 +201,7 @@ console.log(
       activities_count: (activitiesMod.HOLIDAY_ACTIVITIES || []).length,
       words_count: (activitiesMod.HOLIDAY_WORDS || []).length,
       sort_scenes_count: (activitiesMod.HOLIDAY_SORT_SCENES || []).length,
-      anthem_full_lines: (anthemMod.ANTHEM_FULL_SECTIONS || []).reduce((acc, s) => acc + s.lines.length, 0),
+      anthem_full_lines: (anthemMod.ANTHEM_FULL_SECTIONS || []).reduce((acc, section) => acc + (section.verses?.length || 0) * 2, 0),
       total_findings: findings.length,
       counts_by_issue: countsByIssue,
       output_csv: OUTPUT_CSV,
