@@ -1,7 +1,6 @@
 import http.server
 import json
 import shutil
-import socketserver
 import tempfile
 import threading
 from pathlib import Path
@@ -10,6 +9,7 @@ from playwright.sync_api import sync_playwright
 CHROME_EXE = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 PWA_ROOT = Path(__file__).resolve().parents[1]
 DIST_DIR = PWA_ROOT / "dist"
+VOICE_WORK_DIR = Path(r"C:\Users\User\voice_work")
 
 
 class SpaHandler(http.server.SimpleHTTPRequestHandler):
@@ -124,12 +124,12 @@ def attach_api_routes(page, state: dict, fixtures: dict) -> None:
 
 def run_suite() -> dict:
     assert DIST_DIR.exists(), f"dist/ missing at {DIST_DIR} — run npm run build first"
-    httpd = socketserver.TCPServer(("127.0.0.1", 0), SpaHandler)
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), SpaHandler)
     port = httpd.server_address[1]
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
     base_url = f"http://127.0.0.1:{port}"
-    profile_dir = tempfile.mkdtemp(prefix="providence_sec_switch_")
+    profile_dir = tempfile.mkdtemp(prefix="providence_sec_switch_", dir=str(VOICE_WORK_DIR))
 
     fixtures = {
         "sections_data": [

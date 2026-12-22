@@ -3,11 +3,12 @@ import type { KidsGame } from '../types';
 export type ReflectionGameType = 'sequence' | 'mental' | 'ordering';
 export type ReflectionLocale = 'ar' | 'fr';
 export type ReflectionDifficulty = 1 | 2 | 3;
+export type OrderingDirection = 'ascending' | 'descending';
 
 export type ReflectionData =
   | { kind: 'sequence'; termes: number[] }
   | { kind: 'mental'; operation: 'addition' | 'double' | 'difference'; operands: number[]; unite?: 'dinar' | 'millime' }
-  | { kind: 'ordering'; items: Array<{ etiquette: string; valeur: number }> };
+  | { kind: 'ordering'; items: Array<{ etiquette: string; valeur: number }>; direction: OrderingDirection };
 
 export interface ReflectionQuestion {
   id: string;
@@ -39,6 +40,7 @@ export interface ReflectionGame {
 const MAX_GRADE_3_NUMBER = 9_999;
 const QUESTION_COUNT = 5;
 const GAMES_PER_TYPE = 5;
+const REGULAR_COUNTING_STEPS = [2, 5, 10] as const;
 const SOURCE_NUMBERS =
   'Programme officiel du 2e degré, p. 8 (contenus), p. 17 (attendus de fin de 3e année), copie scannée Tuniclass non recoupée avec le Ministère.';
 const SOURCE_MENTAL =
@@ -57,7 +59,7 @@ const GAME_COPY: Record<ReflectionGameType, {
     titleFr: 'Suite numérique',
     skillAr: 'عَدٌّ تَصَاعُدِيٌّ بِخُطْوَاتٍ مُنْتَظِمَةٍ',
     skillFr: 'Comptage en avant par pas réguliers',
-    instructionAr: 'عُدَّ تَصَاعُدِيًّا، ثُمَّ اِخْتَرِ العَدَدَ التَّالِيَ:',
+    instructionAr: 'عُدَّ تَصَاعُدِيًّا، ثُمَّ اِخْتَرِ الْعَدَدَ التَّالِيَ:',
     instructionFr: 'Compte en avançant régulièrement, puis choisis le nombre suivant :',
   },
   mental: {
@@ -69,11 +71,11 @@ const GAME_COPY: Record<ReflectionGameType, {
     instructionFr: 'Calcule mentalement, puis choisis le résultat :',
   },
   ordering: {
-    titleAr: 'تَرْتِيبُ الأَعْدَادِ',
+    titleAr: 'تَرْتِيبُ الْأَعْدَادِ',
     titleFr: 'Classement et ordre',
-    skillAr: 'قِرَاءَةُ الأَعْدَادِ وَمُقَارَنَتُهَا وَتَرْتِيبُهَا',
+    skillAr: 'قِرَاءَةُ الْأَعْدَادِ وَمُقَارَنَتُهَا وَتَرْتِيبُهَا',
     skillFr: 'Lecture, comparaison et ordre des nombres',
-    instructionAr: 'رَتِّبِ البِطَاقَاتِ تَصَاعُدِيًّا مِنَ الأَصْغَرِ إِلَى الأَكْبَرِ:',
+    instructionAr: 'رَتِّبِ الْبِطَاقَاتِ تَصَاعُدِيًّا مِنَ الْأَصْغَرِ إِلَى الْأَكْبَرِ:',
     instructionFr: 'Classe les cartes dans l’ordre croissant, du plus petit au plus grand :',
   },
 };
@@ -127,8 +129,7 @@ function sequenceQuestion(
   difficulty: ReflectionDifficulty,
   random: () => number,
 ): ReflectionQuestion {
-  const stepMaximum: Record<ReflectionDifficulty, number> = { 1: 9, 2: 99, 3: 999 };
-  const step = integer(random, 1, stepMaximum[difficulty]);
+  const step = REGULAR_COUNTING_STEPS[integer(random, 0, REGULAR_COUNTING_STEPS.length - 1)];
   const start = integer(random, 0, MAX_GRADE_3_NUMBER - 7 * step);
   const terms = [0, 1, 2, 3].map((offset) => start + offset * step);
   const answer = start + 4 * step;
@@ -148,7 +149,7 @@ function sequenceQuestion(
     donnees: { kind: 'sequence', termes: terms },
     options,
     reponse_index: answerIndex,
-    explication_ar: `العَدَدُ التَّالِي هُوَ ${answer}، لِأَنَّنَا نُضِيفُ ${step} فِي كُلِّ مَرَّةٍ.`,
+    explication_ar: `الْعَدَدُ التَّالِي هُوَ ${answer}، لِأَنَّنَا نُضِيفُ ${step} فِي كُلِّ مَرَّةٍ.`,
     explication_fr: `Le nombre suivant est ${answer}, car on ajoute ${step} à chaque fois.`,
     competence: 'Comptage en avant par pas réguliers, 3e année.',
     source: SOURCE_MENTAL,
@@ -262,15 +263,25 @@ function orderingQuestion(
   random: () => number,
 ): ReflectionQuestion {
   const itemCount: Record<ReflectionDifficulty, number> = { 1: 3, 2: 4, 3: 5 };
+  const direction: OrderingDirection = questionIndex % 2 === 0 ? 'descending' : 'ascending';
+  const separator = direction === 'descending' ? ' > ' : ' < ';
+  const instructionAr = direction === 'descending'
+    ? 'رَتِّبِ الْبِطَاقَاتِ تَنَازُلِيًّا مِنَ الْأَكْبَرِ إِلَى الْأَصْغَرِ:'
+    : GAME_COPY.ordering.instructionAr;
+  const instructionFr = direction === 'descending'
+    ? 'Classe les cartes dans l’ordre décroissant, du plus grand au plus petit :'
+    : GAME_COPY.ordering.instructionFr;
   const labels = ['A', 'B', 'C', 'D', 'E'].slice(0, itemCount[difficulty]);
   const values = new Set<number>();
   while (values.size < labels.length) values.add(integer(random, 0, MAX_GRADE_3_NUMBER));
   const items = shuffled([...values], random).map((valeur, index) => ({ etiquette: labels[index], valeur }));
-  const correct = [...items].sort((left, right) => left.valeur - right.valeur).map((item) => item.etiquette);
-  const answer = correct.join(' < ');
+  const correct = [...items]
+    .sort((left, right) => direction === 'descending' ? right.valeur - left.valeur : left.valeur - right.valeur)
+    .map((item) => item.etiquette);
+  const answer = correct.join(separator);
   const distractors = new Set<string>();
   while (distractors.size < 3) {
-    const candidate = shuffled(correct, random).join(' < ');
+    const candidate = shuffled(correct, random).join(separator);
     if (candidate !== answer) distractors.add(candidate);
   }
   const { options, answerIndex } = makeOptions(answer, [...distractors], random);
@@ -279,13 +290,17 @@ function orderingQuestion(
     niveau: 3,
     type: 'ordering',
     difficulte: difficulty,
-    consigne_ar: GAME_COPY.ordering.instructionAr,
-    consigne_fr: GAME_COPY.ordering.instructionFr,
-    donnees: { kind: 'ordering', items },
+    consigne_ar: instructionAr,
+    consigne_fr: instructionFr,
+    donnees: { kind: 'ordering', items, direction },
     options,
     reponse_index: answerIndex,
-    explication_ar: `التَّرْتِيبُ الصَّحِيحُ مِنَ الأَصْغَرِ إِلَى الأَكْبَرِ هُوَ ${answer}.`,
-    explication_fr: `L’ordre correct, du plus petit au plus grand, est ${answer}.`,
+    explication_ar: direction === 'descending'
+      ? `التَّرْتِيبُ الصَّحِيحُ مِنَ الْأَكْبَرِ إِلَى الْأَصْغَرِ هُوَ ${answer}.`
+      : `التَّرْتِيبُ الصَّحِيحُ مِنَ الْأَصْغَرِ إِلَى الْأَكْبَرِ هُوَ ${answer}.`,
+    explication_fr: direction === 'descending'
+      ? `L’ordre correct, du plus grand au plus petit, est ${answer}.`
+      : `L’ordre correct, du plus petit au plus grand, est ${answer}.`,
     competence: 'Lecture, comparaison et ordre des nombres naturels de 0 à 9 999, 3e année.',
     source: SOURCE_NUMBERS,
   };
@@ -358,10 +373,12 @@ function solveQuestion(question: ReflectionQuestion): string | null {
     return null;
   }
   if (question.donnees.kind === 'ordering') {
+    const { direction } = question.donnees;
+    const separator = direction === 'descending' ? ' > ' : ' < ';
     return [...question.donnees.items]
-      .sort((left, right) => left.valeur - right.valeur)
+      .sort((left, right) => direction === 'descending' ? right.valeur - left.valeur : left.valeur - right.valeur)
       .map((item) => item.etiquette)
-      .join(' < ');
+      .join(separator);
   }
   return null;
 }
@@ -471,6 +488,10 @@ function validateOneQuestion(
     if ((operation === 'addition' && operands.length !== 2) || (operation === 'double' && operands.length !== 1) || (operation === 'difference' && operands.length !== 2)) return errors;
   } else {
     const items = data.items as unknown[];
+    if (data.direction !== 'ascending' && data.direction !== 'descending') {
+      errors.push(`${context}: ordering direction must be ascending or descending`);
+      return errors;
+    }
     if (items.length < 3 || items.length > 5) errors.push(`${context}: ordering requires 3 to 5 displayed numbers`);
     if (items.some((item) => !isRecord(item) || typeof item.etiquette !== 'string' || !Number.isInteger(item.valeur))) {
       errors.push(`${context}: ordering cards must have a letter label and an integer value`);
@@ -484,9 +505,13 @@ function validateOneQuestion(
     }
     if (new Set(values).size !== values.length) errors.push(`${context}: ordering data contains duplicate values`);
     if (values.some((value) => value < 0 || value > MAX_GRADE_3_NUMBER)) errors.push(`${context}: ordering numbers are outside 0..9999`);
+    const separator = data.direction === 'descending' ? '>' : '<';
     for (const option of question.options) {
-      const order = option.split(/\s*<\s*/);
-      if (order.length !== labels.length || new Set(order).size !== labels.length || order.some((label) => !labels.includes(label)) || option !== order.join(' < ')) {
+      const order = option.split(/\s*[<>]\s*/);
+      const symbols = option.match(/[<>]/g) ?? [];
+      if (order.length !== labels.length || symbols.length !== labels.length - 1 || symbols.some((symbol) => symbol !== separator)
+        || new Set(order).size !== labels.length || order.some((label) => !labels.includes(label))
+        || option !== order.join(` ${separator} `)) {
         errors.push(`${context}: ordering option is not a permutation of displayed labels`);
         break;
       }
@@ -510,7 +535,7 @@ function validateOneQuestion(
     let expectedFrench: string;
     if (kind === 'sequence') {
       const step = (data.termes as number[])[1] - (data.termes as number[])[0];
-      expectedArabic = `العَدَدُ التَّالِي هُوَ ${computedAnswer}، لِأَنَّنَا نُضِيفُ ${step} فِي كُلِّ مَرَّةٍ.`;
+      expectedArabic = `الْعَدَدُ التَّالِي هُوَ ${computedAnswer}، لِأَنَّنَا نُضِيفُ ${step} فِي كُلِّ مَرَّةٍ.`;
       expectedFrench = `Le nombre suivant est ${computedAnswer}, car on ajoute ${step} à chaque fois.`;
     } else if (kind === 'mental') {
       const unit = data.unite as 'dinar' | 'millime' | undefined;
@@ -521,12 +546,18 @@ function validateOneQuestion(
           ? `Le résultat est ${computedAnswer} millimes tunisiens.`
           : `Le résultat est ${computedAnswer}.`;
     } else {
+      const descending = data.direction === 'descending';
+      const separator = descending ? ' > ' : ' < ';
       const answer = [...data.items as Array<{ etiquette: string; valeur: number }>]
-        .sort((left, right) => left.valeur - right.valeur)
+        .sort((left, right) => descending ? right.valeur - left.valeur : left.valeur - right.valeur)
         .map((item) => item.etiquette)
-        .join(' < ');
-      expectedArabic = `التَّرْتِيبُ الصَّحِيحُ مِنَ الأَصْغَرِ إِلَى الأَكْبَرِ هُوَ ${answer}.`;
-      expectedFrench = `L’ordre correct, du plus petit au plus grand, est ${answer}.`;
+        .join(separator);
+      expectedArabic = descending
+       ? `التَّرْتِيبُ الصَّحِيحُ مِنَ الْأَكْبَرِ إِلَى الْأَصْغَرِ هُوَ ${answer}.`
+       : `التَّرْتِيبُ الصَّحِيحُ مِنَ الْأَصْغَرِ إِلَى الْأَكْبَرِ هُوَ ${answer}.`;
+      expectedFrench = descending
+        ? `L’ordre correct, du plus grand au plus petit, est ${answer}.`
+        : `L’ordre correct, du plus petit au plus grand, est ${answer}.`;
     }
     if (question.explication_ar !== expectedArabic || question.explication_fr !== expectedFrench) {
       errors.push(`${context}: explanation is inconsistent with the displayed question and computed answer`);
@@ -544,6 +575,11 @@ export function validateReflectionPilotGames(games: ReflectionGame[]): string[] 
   for (const type of ['sequence', 'mental', 'ordering'] as const) {
     if (games.filter((game) => game?.type === type).length !== GAMES_PER_TYPE) errors.push(`Expected five games of type ${type}.`);
   }
+  const descendingOrders = games
+    .filter((game) => game?.type === 'ordering')
+    .flatMap((game) => Array.isArray(game.questions) ? game.questions : [])
+    .filter((question) => question?.donnees?.kind === 'ordering' && question.donnees.direction === 'descending').length;
+  if (descendingOrders < 10) errors.push(`Expected at least ten descending ordering questions; found ${descendingOrders}.`);
   for (const game of games) {
     if (!game || typeof game !== 'object') {
       errors.push('Pilot game entries must be objects.');

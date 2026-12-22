@@ -35,6 +35,7 @@ installed, and Chrome at the CHROME_EXE path below.
 
 import http.server
 import json
+import shutil
 import socketserver
 import sys
 import tempfile
@@ -50,7 +51,15 @@ from playwright.sync_api import sync_playwright
 CHROME_EXE = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 PWA_ROOT = Path(__file__).resolve().parent
 DIST_DIR = PWA_ROOT / "dist"
-SCREENSHOT_PATH = PWA_ROOT / "docs" / "holiday_book_reading_phase_360px.png"
+VOICE_WORK_DIR = Path(r"C:\Users\User\voice_work")
+SCREENSHOT_PATH = VOICE_WORK_DIR / "holiday_book_reading_phase_360px.png"
+PROFILE_DIRS: list[Path] = []
+
+
+def new_browser_profile(prefix: str = "providence_hb_voice_") -> str:
+    profile_dir = Path(tempfile.mkdtemp(prefix=prefix, dir=str(VOICE_WORK_DIR)))
+    PROFILE_DIRS.append(profile_dir)
+    return str(profile_dir)
 
 # MATH_RANDOM_PRAISE_POOL (quizAudio.ts) — 9 files, random per correct answer
 PRAISE_POOL = {
@@ -607,7 +616,7 @@ def main() -> int:
     port = httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     base_url = f"http://127.0.0.1:{port}"
-    profile_dir = tempfile.mkdtemp(prefix="providence_hb_voice_")
+    profile_dir = new_browser_profile()
 
     result: dict = {
         "CHECK_EVENT_ORDER": "PENDING",
@@ -861,7 +870,6 @@ def main() -> int:
             mtimer = mpage.get_by_test_id("holiday-math-timer-value")
             mtimer.wait_for(timeout=5000)
             if mtimer.inner_text() == "25s":
-                SCREENSHOT_PATH.parent.mkdir(parents=True, exist_ok=True)
                 mpage.screenshot(path=str(SCREENSHOT_PATH))
                 result["MOBILE_SCREENSHOT"] = str(SCREENSHOT_PATH)
             else:
@@ -879,7 +887,7 @@ def main() -> int:
                 ("add", "holiday-lesson-compare", "holiday-activity-hb-compare-30", 2, "holiday-activity-hb-compare-32"),
             ):
                 ptype_ctx = p.chromium.launch_persistent_context(
-                    user_data_dir=tempfile.mkdtemp(), executable_path=CHROME_EXE,
+                    user_data_dir=new_browser_profile(), executable_path=CHROME_EXE,
                     viewport={"width": 1280, "height": 900},
                     args=["--autoplay-policy=no-user-gesture-required"],
                     service_workers="block")
@@ -1038,7 +1046,7 @@ def main() -> int:
             # Hide/show MID-bridge must cancel the TTS (0 active while hidden),
             # resume a new round (math_instruction play after show) with zero overlap.
             ctx4 = p.chromium.launch_persistent_context(
-                user_data_dir=tempfile.mkdtemp(), executable_path=CHROME_EXE,
+                user_data_dir=new_browser_profile(), executable_path=CHROME_EXE,
                 viewport={"width": 1280, "height": 900},
                 args=["--autoplay-policy=no-user-gesture-required"],
                 service_workers="block")
@@ -1120,7 +1128,7 @@ def main() -> int:
             # TTS bridge actually spoke (speechstart > 0) and zero-overlap holds.
             for sub in ("mp3_abort", "mp3_404", "autoplay_forbidden"):
                 ctx2 = p.chromium.launch_persistent_context(
-                    user_data_dir=tempfile.mkdtemp(), executable_path=CHROME_EXE,
+                    user_data_dir=new_browser_profile(), executable_path=CHROME_EXE,
                     viewport={"width": 1280, "height": 900},
                     args=([] if sub == "autoplay_forbidden" else ["--autoplay-policy=no-user-gesture-required"]),
                     service_workers="block")
@@ -1208,6 +1216,8 @@ def main() -> int:
             ctx.close()
     finally:
         httpd.shutdown()
+        for profile_dir in PROFILE_DIRS:
+            shutil.rmtree(profile_dir, ignore_errors=True)
 
     result["RESULT"] = "PASS" if not failures else "FAIL"
     result["FAILURES"] = failures

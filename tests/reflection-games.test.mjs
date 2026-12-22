@@ -57,10 +57,14 @@ function solveFromDisplayedData(question) {
   }
 
   if (question.donnees.kind === 'ordering') {
+    const { direction } = question.donnees;
+    const separator = direction === 'descending' ? ' > ' : ' < ';
     const labels = [...question.donnees.items]
-      .sort((left, right) => left.valeur - right.valeur)
+      .sort((left, right) => direction === 'descending'
+        ? right.valeur - left.valeur
+        : left.valeur - right.valeur)
       .map((item) => item.etiquette);
-    return labels.join(' < ');
+    return labels.join(separator);
   }
 
   assert.fail(`Unknown data kind: ${question.donnees.kind}`);
@@ -87,11 +91,43 @@ test('every generated question has exactly one independently solved option and a
       const answer = solveFromDisplayedData(question);
       assert.equal(question.options.filter((option) => option === answer).length, 1, question.id);
       if (question.donnees.kind === 'sequence') {
+        assert.ok([2, 5, 10].includes(question.regle_test?.pas), `${question.id}: unsupported pilot counting step`);
         assert.equal(question.regle_test?.type, 'progression_arithmetique');
         assert.equal(question.regle_test?.pas, question.donnees.termes[1] - question.donnees.termes[0]);
       }
     }
   }
+});
+
+test('ordering pilot contains at least ten independently solved descending questions', () => {
+  const { generateReflectionPilotGames } = api();
+  const ordering = generateReflectionPilotGames(0x5eed1234)
+    .filter((game) => game.type === 'ordering')
+    .flatMap((game) => game.questions);
+  const descending = ordering.filter((question) => question.donnees.direction === 'descending');
+  assert.equal(ordering.length, 25);
+  assert.ok(descending.length >= 10, `expected at least 10 descending questions, got ${descending.length}`);
+  assert.ok(ordering.some((question) => question.donnees.direction === 'ascending'));
+  for (const question of ordering) {
+    const answer = solveFromDisplayedData(question);
+    assert.equal(question.options.filter((option) => option === answer).length, 1, question.id);
+  }
+});
+
+test('validator rejects a pilot with fewer than ten descending ordering questions', () => {
+  const { generateReflectionPilotGames, validateReflectionPilotGames } = api();
+  const games = generateReflectionPilotGames(0x5eed1234);
+  let changed = 0;
+  for (const game of games.filter((item) => item.type === 'ordering')) {
+    for (const question of game.questions) {
+      if (question.donnees.direction === 'descending' && changed < 6) {
+        question.donnees.direction = 'ascending';
+        changed += 1;
+      }
+    }
+  }
+  assert.equal(changed, 6);
+  assert.ok(validateReflectionPilotGames(games).some((issue) => issue.includes('at least ten descending')));
 });
 
 test('generated pilot remains valid across 300 deterministic seeds', () => {
@@ -171,13 +207,17 @@ test('validator rejects corrupted schema, duplicate prompts and out-of-domain di
   }
 });
 
-test('bundled pilot is independently solvable with the answer key and explanations withheld', () => {
+test('bundled pilot is independently solvable with answer indices withheld', () => {
   const { LEVEL_3_REFLECTION_PILOT } = api();
   const blindDeck = LEVEL_3_REFLECTION_PILOT
-    .filter((game) => game.type === 'sequence' || game.type === 'mental')
-    .flatMap((game) => game.questions.map(({ id, donnees, options }) => ({ id, donnees: structuredClone(donnees), options: [...options] })));
+    .flatMap((game) => game.questions.map(({ id, donnees, options }) => ({
+      id,
+      donnees: structuredClone(donnees),
+      options: [...options],
+    })));
   const solutions = new Map(blindDeck.map((question) => [question.id, solveFromDisplayedData(question)]));
-  assert.equal(solutions.size, 50);
+  assert.equal(solutions.size, 75);
+  assert.equal(blindDeck.filter((question) => question.donnees.kind === 'ordering' && question.donnees.direction === 'descending').length, 15);
   for (const game of LEVEL_3_REFLECTION_PILOT) {
     for (const question of game.questions) {
       if (!solutions.has(question.id)) continue;
@@ -187,9 +227,12 @@ test('bundled pilot is independently solvable with the answer key and explanatio
   }
 });
 
-test('generated Arabic and mental arithmetic pass the existing independent content-audit helpers', () => {
+test('blind generated content passes independent language and answer audits', () => {
   const { generateReflectionPilotGames } = api();
-  const games = generateReflectionPilotGames(0x5eed1234);
+  const games = generateReflectionPilotGames(0x5eed1234).map((game) => ({
+    ...game,
+    questions: game.questions.map(({ reponse_index: _answerIndex, ...question }) => question),
+  }));
   const audit = spawnSync(
     'python',
     ['C:\\laragon\\www\\providence-pwa-live\\tests\\reflection-games-audit.py'],

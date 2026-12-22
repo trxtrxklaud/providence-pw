@@ -35,6 +35,7 @@ export default function KidsReflectionPilotPage() {
 
   return (
     <main
+      data-testid="kids-reflection-pilot"
       dir={direction}
       className="mx-auto min-h-screen w-full max-w-3xl space-y-5 bg-slate-50 px-4 py-5 text-slate-900 dark:bg-slate-950 dark:text-white sm:px-6"
       style={{ fontFamily: "'IBM Plex Sans Arabic', sans-serif" }}
