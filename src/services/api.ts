@@ -98,7 +98,7 @@ api.interceptors.response.use(
     }
     return response;
   },
-  (error: AxiosError<{ message?: string; errors?: Record<string, string[]>; account_suspended?: boolean; password_change_required?: boolean }>) => {
+  (error: AxiosError<{ message?: string; code?: string; errors?: Record<string, string[]>; account_suspended?: boolean; password_change_required?: boolean; activation_required?: boolean }>) => {
     const status = error.response?.status;
     const data = error.response?.data;
 
@@ -110,6 +110,13 @@ api.interceptors.response.use(
       localStorage.removeItem('providence_auth_profile');
       localStorage.removeItem('providence_active_role');
       window.dispatchEvent(new CustomEvent('providence:unauthorized'));
+    } else if (status === 403 && (data?.activation_required || data?.code === 'ACTIVATION_REQUIRED')) {
+      clearMemoryCache();
+      window.dispatchEvent(
+        new CustomEvent('providence:activation-required', {
+          detail: { message: data?.message, code: data?.code },
+        }),
+      );
     } else if (status === 403 && data?.password_change_required) {
       window.dispatchEvent(new CustomEvent('providence:password-change-required'));
     } else if (status === 403) {
