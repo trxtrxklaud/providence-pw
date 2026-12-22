@@ -48,6 +48,7 @@ const ParentReportCardsPage = lazy(() => import('./pages/parent/ParentReportCard
 const KidsChildrenPage = lazy(() => import('./modules/kids/pages/KidsChildrenPage'));
 const KidsMaterialsPage = lazy(() => import('./modules/kids/pages/KidsMaterialsPage'));
 const KidsGamesPage = lazy(() => import('./modules/kids/pages/KidsGamesPage'));
+const KidsReflectionPilotPage = lazy(() => import('./modules/kids/pages/KidsReflectionPilotPage'));
 const KidsStoriesPage = lazy(() => import('./modules/kids/pages/KidsStoriesPage'));
 const KidsArtMuseumPage = lazy(() => import('./modules/kids/art/KidsArtMuseumPage'));
 const KidsQuickDraw = lazy(() => import('./modules/kids/art/KidsQuickDraw'));
@@ -183,6 +184,7 @@ function App() {
         <Routes>
         {/* Public */}
         <Route path="/login" element={<Login />} />
+        <Route path="/jeux-reflexion" element={<KidsReflectionPilotPage />} />
         <Route path="/login-phone" element={<Login />} />
         <Route path="/login-gmail" element={<GmailLogin />} />
         <Route path="/register" element={<ParentRegister />} />

@@ -459,6 +459,7 @@ async function main() {
   let totalGameQuestions = 0;
   let totalStoryQuestions = 0;
   const allGameIds = new Set();
+  const allGameQuestionIds = new Set();
   const allStoryIds = new Set();
 
   for (const level of LEVELS) {
@@ -485,6 +486,12 @@ async function main() {
       validateGame(game, level);
       totalGames++;
       totalGameQuestions += game.questions.length;
+      for (const question of game.questions) {
+        if (question.id) {
+          if (allGameQuestionIds.has(question.id)) logError(`level${level}.ts`, `Duplicate game question id across catalogue: ${question.id}`);
+          allGameQuestionIds.add(question.id);
+        }
+      }
       if (game.id) {
         if (allGameIds.has(game.id)) logError(`level${level}.ts`, `Duplicate game id across levels: ${game.id}`);
         allGameIds.add(game.id);
@@ -506,6 +513,24 @@ async function main() {
       }
     }
   }
+
+  // Generated grade-3 reflection pilot: keep it separately bundled from the
+  // historic catalog while checking IDs against all existing games/questions.
+  console.log('\n--- Checking grade-3 reflection pilot ---');
+  const reflectionModule = await import('../src/modules/kids/games/reflectionGames.ts');
+  const reflectionGames = reflectionModule.generateReflectionPilotGames(0x3a2026);
+  const reflectionIssues = reflectionModule.validateReflectionPilotGames(reflectionGames);
+  for (const issue of reflectionIssues) logError('reflection pilot', issue);
+  for (const game of reflectionGames) {
+    if (allGameIds.has(game.id)) logError('reflection pilot', `Duplicate game id across catalogue: ${game.id}`);
+    allGameIds.add(game.id);
+    for (const question of game.questions) {
+      if (allGameQuestionIds.has(question.id)) logError('reflection pilot', `Duplicate question id across catalogue: ${question.id}`);
+      allGameQuestionIds.add(question.id);
+    }
+  }
+  const generatedQuestionCount = reflectionGames.reduce((total, game) => total + game.questions.length, 0);
+  console.log(`  Generated ${reflectionGames.length} pilot games and ${generatedQuestionCount} pilot questions (five games per type)`);
 
   // Validate Holiday Book activities (regression checks for comparison display & MCQ integrity)
   let totalHolidayActivities = 0;
@@ -579,6 +604,7 @@ async function main() {
   console.log(`Total games validated: ${totalGames} (expected ≥18 = 3 per level × 6)`);
   console.log(`Total stories validated: ${totalStories} (expected 6 = 1 per level × 6)`);
   console.log(`Total game questions: ${totalGameQuestions} (expected 90 = 5 × 18) | Total story questions: ${totalStoryQuestions} (expected 30 = 5 × 6)`);
+  console.log(`Reflection pilot: ${reflectionGames.length} games / ${generatedQuestionCount} questions (additional generated set; historic catalog preserved)`);
   console.log(`Total holiday book activities validated: ${totalHolidayActivities}`);
 
   if (errors.length > 0) {
