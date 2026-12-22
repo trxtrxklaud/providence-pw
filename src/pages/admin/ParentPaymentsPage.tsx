@@ -1,45 +1,48 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Ban,
   CheckCircle2,
   Download,
   History,
   RefreshCw,
   Search,
   ShieldAlert,
-  Wallet,
+  ShieldCheck,
   X,
-  Ban,
 } from 'lucide-react';
 import { useAuthStore } from '@/store/useAuthStore';
 import parentPaymentsService, {
-  type ParentPaymentListItem,
-  type ParentPaymentRecord,
-  type PaymentMethod,
+  type ErpFinancialState,
+  type ErpPaymentSummary,
+  type ParentVerificationListItem,
+  type VerificationAuditItem,
 } from '@/services/parentPaymentsService';
 
 const STATUS_META: Record<string, { label: string; cls: string }> = {
   legacy_unverified: { label: 'سابق — غير موثّق', cls: 'bg-amber-100 text-amber-900 border-amber-400' },
-  legacy_verified: { label: 'خالص (سابق موثّق)', cls: 'bg-emerald-100 text-emerald-900 border-emerald-400' },
-  activated: { label: 'مفعّل / خالص', cls: 'bg-blue-100 text-blue-900 border-blue-400' },
+  legacy_verified: { label: 'موثّق (سابق)', cls: 'bg-emerald-100 text-emerald-900 border-emerald-400' },
+  activated: { label: 'مفعّل / موثّق', cls: 'bg-blue-100 text-blue-900 border-blue-400' },
   trial: { label: 'تجربة مفتوحة', cls: 'bg-purple-100 text-purple-900 border-purple-400' },
   pending: { label: 'مغلق (يتطلب كود)', cls: 'bg-rose-100 text-rose-900 border-rose-400' },
+  unset: { label: 'بدون حالة (NULL)', cls: 'bg-slate-100 text-slate-700 border-slate-300' },
 };
 
-const METHOD_LABELS: Record<PaymentMethod, string> = {
-  cash: 'نقداً',
-  transfer: 'تحويل بنكي',
-  other: 'أخرى',
+const FINANCIAL_META: Record<ErpFinancialState, { label: string; cls: string }> = {
+  no_payment: { label: 'لا دفعة', cls: 'bg-rose-50 text-rose-800 border-rose-300' },
+  arrears: { label: 'متأخرات', cls: 'bg-amber-50 text-amber-900 border-amber-300' },
+  cleared: { label: 'خالص كلياً', cls: 'bg-emerald-50 text-emerald-900 border-emerald-300' },
 };
 
 function makeIdempotencyKey(parentId: number): string {
-  const rand = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-    ? crypto.randomUUID()
-    : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-  return `ppay-${parentId}-${rand}`;
+  const rand =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  return `pverify-${parentId}-${rand}`;
 }
 
 export default function ParentPaymentsPage() {
-  // ALL React hooks declared unconditionally before any permission check (PR #9 rule)
+  // جميع الـ hooks قبل أي شرط صلاحية (قاعدة PR #9)
   const { hasPermission, isViewOnly, isPrimaryAdmin } = useAuthStore();
 
   const canView =
@@ -50,10 +53,12 @@ export default function ParentPaymentsPage() {
     !isViewOnly() &&
     (isPrimaryAdmin() || hasPermission('manage_parent_codes'));
 
-  const [items, setItems] = useState<ParentPaymentListItem[]>([]);
+  const [items, setItems] = useState<ParentVerificationListItem[]>([]);
   const [summary, setSummary] = useState<Record<string, number>>({});
+  const [financialSummary, setFinancialSummary] = useState({ no_payment: 0, arrears: 0, cleared: 0 });
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [financialFilter, setFinancialFilter] = useState('');
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -61,24 +66,23 @@ export default function ParentPaymentsPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  // Payment modal state
-  const [selectedParent, setSelectedParent] = useState<ParentPaymentListItem | null>(null);
-  const [amount, setAmount] = useState('');
-  const [paidAt, setPaidAt] = useState(() => new Date().toISOString().slice(0, 10));
-  const [method, setMethod] = useState<PaymentMethod>('cash');
-  const [receiptRef, setReceiptRef] = useState('');
+  // Verify modal state (توثيق التفعيل — لا قبض مالي)
+  const [selectedParent, setSelectedParent] = useState<ParentVerificationListItem | null>(null);
+  const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
+  const [linkedPaymentId, setLinkedPaymentId] = useState('');
   const [idemKey, setIdemKey] = useState('');
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  // History + Void modal state
-  const [historyParent, setHistoryParent] = useState<ParentPaymentListItem | null>(null);
-  const [historyRows, setHistoryRows] = useState<ParentPaymentRecord[]>([]);
+  // History + Revoke modal state
+  const [historyParent, setHistoryParent] = useState<ParentVerificationListItem | null>(null);
+  const [erpPayments, setErpPayments] = useState<ErpPaymentSummary[]>([]);
+  const [auditLogs, setAuditLogs] = useState<VerificationAuditItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
-  const [voidTarget, setVoidTarget] = useState<ParentPaymentRecord | null>(null);
-  const [voidReason, setVoidReason] = useState('');
-  const [voiding, setVoiding] = useState(false);
+  const [revokeOpen, setRevokeOpen] = useState(false);
+  const [revokeReason, setRevokeReason] = useState('');
+  const [revoking, setRevoking] = useState(false);
 
   const loadParents = useCallback(async () => {
     if (!canView) return;
@@ -88,11 +92,13 @@ export default function ParentPaymentsPage() {
       const res = await parentPaymentsService.listParents({
         search: search.trim() || undefined,
         status: statusFilter || undefined,
+        financial_filter: financialFilter || undefined,
         page,
         per_page: 25,
       });
       setItems(res.data || []);
       setSummary(res.summary || {});
+      setFinancialSummary(res.financial_summary || { no_payment: 0, arrears: 0, cleared: 0 });
       setLastPage(res.last_page || 1);
       setTotal(res.total || 0);
     } catch (err: unknown) {
@@ -101,17 +107,17 @@ export default function ParentPaymentsPage() {
     } finally {
       setLoading(false);
     }
-  }, [canView, page, search, statusFilter]);
+  }, [canView, financialFilter, page, search, statusFilter]);
 
   useEffect(() => {
     void loadParents();
   }, [loadParents]);
 
-  const summaryCards = useMemo(
+  const statusCards = useMemo(
     () => [
       { key: 'legacy_unverified', label: 'سابق غير موثّق', count: summary.legacy_unverified || 0 },
-      { key: 'legacy_verified', label: 'خالص (سابق موثّق)', count: summary.legacy_verified || 0 },
-      { key: 'activated', label: 'مفعّل / خالص', count: summary.activated || 0 },
+      { key: 'legacy_verified', label: 'موثّق (سابق)', count: summary.legacy_verified || 0 },
+      { key: 'activated', label: 'مفعّل / موثّق', count: summary.activated || 0 },
       { key: 'trial', label: 'تجربة مفتوحة', count: summary.trial || 0 },
       { key: 'pending', label: 'مغلق (كود)', count: summary.pending || 0 },
     ],
@@ -130,23 +136,20 @@ export default function ParentPaymentsPage() {
     );
   }
 
-  const openPaymentModal = (parent: ParentPaymentListItem) => {
+  const openVerifyModal = (parent: ParentVerificationListItem) => {
     setSelectedParent(parent);
-    setAmount('');
-    setPaidAt(new Date().toISOString().slice(0, 10));
-    setMethod('cash');
-    setReceiptRef('');
+    setReason('');
     setNote('');
+    setLinkedPaymentId(parent.erp_recent_payments[0] ? String(parent.erp_recent_payments[0].id) : '');
     setIdemKey(makeIdempotencyKey(parent.id));
     setConfirmOpen(false);
     setError('');
   };
 
-  const handleConfirmSave = async () => {
+  const handleConfirmVerify = async () => {
     if (!selectedParent || submitting) return;
-    const numericAmount = Number(amount);
-    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
-      setError('يرجى إدخال مبلغ صحيح أكبر من 0.');
+    if (reason.trim().length < 3) {
+      setError('يرجى إدخال سبب التوثيق (3 أحرف على الأقل).');
       setConfirmOpen(false);
       return;
     }
@@ -154,83 +157,100 @@ export default function ParentPaymentsPage() {
     setSubmitting(true);
     setError('');
     try {
-      const res = await parentPaymentsService.createPayment({
+      const res = await parentPaymentsService.verifyActivation({
         parent_user_id: selectedParent.id,
-        amount: numericAmount,
-        currency: 'TND',
-        paid_at: paidAt ? `${paidAt}T12:00:00Z` : undefined,
-        method,
-        receipt_ref: receiptRef.trim() || undefined,
+        reason: reason.trim(),
         note: note.trim() || undefined,
+        payment_id: linkedPaymentId ? Number(linkedPaymentId) : null,
         idempotency_key: idemKey,
       });
 
-      setSuccess(res?.message || 'تم تسجيل الدفعة وتعليم الولي كخالص بنجاح.');
+      setSuccess(res?.message || 'تم توثيق تفعيل حساب الولي بنجاح.');
       setConfirmOpen(false);
       setSelectedParent(null);
       await loadParents();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } } };
-      setError(e.response?.data?.message || 'فشل تسجيل الدفعة.');
+      setError(e.response?.data?.message || 'فشل توثيق التفعيل.');
       setConfirmOpen(false);
     } finally {
       setSubmitting(false);
     }
   };
 
-  const openHistoryModal = async (parent: ParentPaymentListItem) => {
+  const openHistoryModal = async (parent: ParentVerificationListItem) => {
     setHistoryParent(parent);
     setHistoryLoading(true);
-    setHistoryRows([]);
-    setVoidTarget(null);
-    setVoidReason('');
+    setErpPayments([]);
+    setAuditLogs([]);
+    setRevokeOpen(false);
+    setRevokeReason('');
     try {
       const res = await parentPaymentsService.getHistory(parent.id);
-      setHistoryRows(res.payments || []);
+      setErpPayments(res.erp_payments || []);
+      setAuditLogs(res.audit_logs || []);
     } catch {
-      setError('تعذر جلب سجل دفعات الولي.');
+      setError('تعذر جلب سجل الولي.');
     } finally {
       setHistoryLoading(false);
     }
   };
 
-  const handleVoidSubmit = async () => {
-    if (!voidTarget || !historyParent || voiding) return;
-    if (voidReason.trim().length < 3) {
-      setError('يرجى إدخال سبب الإلغاء (3 أحرف على الأقل).');
+  const handleRevokeSubmit = async () => {
+    if (!historyParent || revoking) return;
+    if (revokeReason.trim().length < 3) {
+      setError('يرجى إدخال سبب إلغاء التوثيق (3 أحرف على الأقل).');
       return;
     }
 
-    setVoiding(true);
+    setRevoking(true);
     setError('');
     try {
-      await parentPaymentsService.voidPayment(voidTarget.id, voidReason.trim());
-      setSuccess('تم إلغاء الدفعة بنجاح مع الاحتفاظ بالسجل.');
-      setVoidTarget(null);
-      setVoidReason('');
+      await parentPaymentsService.revokeVerification(historyParent.id, revokeReason.trim());
+      setSuccess('تم إلغاء توثيق التفعيل واستعادة الحالة السابقة.');
+      setRevokeOpen(false);
+      setRevokeReason('');
       const refreshed = await parentPaymentsService.getHistory(historyParent.id);
-      setHistoryRows(refreshed.payments || []);
+      setHistoryParent(refreshed.parent);
+      setErpPayments(refreshed.erp_payments || []);
+      setAuditLogs(refreshed.audit_logs || []);
       await loadParents();
     } catch (err: unknown) {
       const e = err as { response?: { data?: { message?: string } } };
-      setError(e.response?.data?.message || 'تعذر إلغاء الدفعة.');
+      setError(e.response?.data?.message || 'تعذر إلغاء التوثيق.');
     } finally {
-      setVoiding(false);
+      setRevoking(false);
     }
   };
 
   const handleExportCsv = () => {
-    const header = ['user_id', 'الاسم', 'الهاتف', 'الحالة', 'عدد الدفعات الصالحة', 'المجموع (TND)', 'آخر دفعة', 'رقم الإيصال'];
-    const rows = items.map((p) => [
-      String(p.id),
-      p.name,
-      p.phone || '',
-      STATUS_META[p.activation_status]?.label || p.activation_status,
-      String(p.valid_payments_count),
-      String(p.total_paid),
-      p.latest_payment ? p.latest_payment.paid_at.slice(0, 10) : '',
-      p.latest_payment?.receipt_ref || '',
-    ]);
+    const header = [
+      'user_id',
+      'الاسم',
+      'الهاتف',
+      'حالة التفعيل',
+      'الحالة المالية (ERP)',
+      'عدد دفعات ERP',
+      'مجموع المدفوع (TND)',
+      'إجمالي المتبقي (TND)',
+      'أقساط غير خالصة',
+      'دفعة ERP مربوطة',
+    ];
+    const rows = items.map((p) => {
+      const stKey = p.activation_status || 'unset';
+      return [
+        String(p.id),
+        p.name,
+        p.phone || '',
+        STATUS_META[stKey]?.label || stKey,
+        FINANCIAL_META[p.erp_financial_state]?.label || p.erp_financial_state,
+        String(p.erp_payments_count),
+        p.erp_paid_total.toFixed(3),
+        p.erp_outstanding_total.toFixed(3),
+        String(p.erp_unpaid_fees_count),
+        p.payment_verified_payment_id ? `#${p.payment_verified_payment_id}` : '',
+      ];
+    });
     const csvContent =
       '\uFEFF' +
       [header, ...rows]
@@ -241,7 +261,7 @@ export default function ParentPaymentsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `parent-payments-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `parent-activation-verification-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -251,11 +271,11 @@ export default function ParentPaymentsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-            <Wallet className="w-6 h-6 text-emerald-600" />
-            <span>الدفعات والتفعيل</span>
+            <ShieldCheck className="w-6 h-6 text-emerald-600" />
+            <span>توثيق التفعيل وحالة السداد</span>
           </h1>
           <p className="text-xs text-slate-500 font-semibold mt-0.5">
-            توثيق دفعات الأولياء، تعليم الحساب «خالص»، ومتابعة حالات التفعيل (الإدارة فقط)
+            ملخص السداد يُقرأ مباشرةً من نظام المحاسبة (ERP) دون قبض مالي مكرر — هذه الشاشة لتوثيق التفعيل فقط.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -278,9 +298,9 @@ export default function ParentPaymentsPage() {
         </div>
       </div>
 
-      {/* Summary Cards */}
+      {/* بطاقات حالات التفعيل */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-        {summaryCards.map((c) => (
+        {statusCards.map((c) => (
           <button
             key={c.key}
             type="button"
@@ -300,6 +320,34 @@ export default function ParentPaymentsPage() {
         ))}
       </div>
 
+      {/* فلاتر الحالة المالية من ERP (قراءة فقط) */}
+      <div className="flex flex-wrap gap-2 items-center">
+        {(
+          [
+            { key: '', label: 'الكل (مالياً)' },
+            { key: 'no_payment', label: `لا دفعة (${financialSummary.no_payment})` },
+            { key: 'arrears', label: `متأخرات (${financialSummary.arrears})` },
+            { key: 'cleared', label: `خالص كلياً (${financialSummary.cleared})` },
+          ] as const
+        ).map((f) => (
+          <button
+            key={f.key || 'all'}
+            type="button"
+            onClick={() => {
+              setFinancialFilter(f.key);
+              setPage(1);
+            }}
+            className={`px-3.5 py-1.5 rounded-full text-xs font-black border cursor-pointer transition ${
+              financialFilter === f.key
+                ? 'bg-emerald-700 text-white border-emerald-700'
+                : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600'
+            }`}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+
       {error && (
         <div className="p-3 rounded-2xl bg-red-50 border border-red-300 text-red-900 text-xs font-bold flex items-center gap-2">
           <ShieldAlert className="w-4 h-4 shrink-0" />
@@ -313,7 +361,7 @@ export default function ParentPaymentsPage() {
         </div>
       )}
 
-      {/* Search & Filter */}
+      {/* البحث والفلتر */}
       <div className="flex flex-wrap gap-2.5 items-center bg-white dark:bg-slate-800 p-3 rounded-2xl border border-slate-200 dark:border-slate-700">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
@@ -336,40 +384,41 @@ export default function ParentPaymentsPage() {
           }}
           className="px-3 py-2 text-xs font-bold rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"
         >
-          <option value="">كل الحالات ({total})</option>
+          <option value="">كل حالات التفعيل ({total})</option>
           <option value="legacy_unverified">سابق — غير موثّق</option>
-          <option value="legacy_verified">خالص (سابق موثّق)</option>
-          <option value="activated">مفعّل / خالص</option>
+          <option value="legacy_verified">موثّق (سابق)</option>
+          <option value="activated">مفعّل / موثّق</option>
           <option value="trial">تجربة مفتوحة</option>
           <option value="pending">مغلق (يتطلب كود)</option>
+          <option value="unset">بدون حالة (NULL)</option>
         </select>
       </div>
 
-      {/* Table */}
+      {/* الجدول */}
       <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-x-auto">
         <table className="w-full text-right text-xs">
           <thead className="bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300">
             <tr>
               <th className="p-3 font-black">الولي</th>
               <th className="p-3 font-black">الهاتف</th>
-              <th className="p-3 font-black">الحالة</th>
-              <th className="p-3 font-black">آخر دفعة</th>
+              <th className="p-3 font-black">حالة التفعيل</th>
+              <th className="p-3 font-black">دفعات ERP (قراءة فقط)</th>
+              <th className="p-3 font-black">المتبقي (ERP)</th>
               <th className="p-3 font-black">إجراءات</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
             {items.length === 0 ? (
               <tr>
-                <td colSpan={5} className="p-6 text-center text-slate-400 font-bold">
+                <td colSpan={6} className="p-6 text-center text-slate-400 font-bold">
                   {loading ? 'جاري التحميل...' : 'لا توجد نتائج مطابقة.'}
                 </td>
               </tr>
             ) : (
               items.map((p) => {
-                const meta = STATUS_META[p.activation_status] || {
-                  label: p.activation_status,
-                  cls: 'bg-slate-100 text-slate-800 border-slate-300',
-                };
+                const stKey = p.activation_status || 'unset';
+                const meta = STATUS_META[stKey] || STATUS_META.unset;
+                const finMeta = FINANCIAL_META[p.erp_financial_state];
                 return (
                   <tr key={p.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/40">
                     <td className="p-3 font-bold text-slate-900 dark:text-white">
@@ -379,35 +428,41 @@ export default function ParentPaymentsPage() {
                     <td className="p-3 font-mono font-bold" dir="ltr">
                       {p.phone || '—'}
                     </td>
-                    <td className="p-3">
+                    <td className="p-3 space-y-1">
                       <span className={`inline-block px-2.5 py-0.5 rounded-full border text-[11px] font-black ${meta.cls}`}>
                         {meta.label}
                       </span>
+                      {p.payment_verified_payment_id && (
+                        <div className="text-[10px] text-slate-500 font-semibold">
+                          مربوط بدفعة ERP #{p.payment_verified_payment_id}
+                        </div>
+                      )}
                     </td>
                     <td className="p-3 text-[11px] font-semibold">
-                      {p.latest_payment ? (
-                        <div>
-                          <div className="font-black text-emerald-700 dark:text-emerald-300">
-                            {p.latest_payment.amount} {p.latest_payment.currency} ({METHOD_LABELS[p.latest_payment.method]})
-                          </div>
-                          <div className="text-slate-400">
-                            {p.latest_payment.paid_at.slice(0, 10)}
-                            {p.latest_payment.receipt_ref ? ` — إيصال: ${p.latest_payment.receipt_ref}` : ''}
-                          </div>
-                        </div>
-                      ) : (
-                        <span className="text-slate-400">لا توجد دفعات</span>
-                      )}
+                      <div className="font-black text-slate-900 dark:text-white">
+                        {p.erp_payments_count} دفعة — {p.erp_paid_total.toFixed(3)} TND
+                      </div>
+                      <span className={`inline-block mt-1 px-2 py-0.5 rounded-full border text-[10px] font-black ${finMeta.cls}`}>
+                        {finMeta.label}
+                      </span>
+                    </td>
+                    <td className="p-3 text-[11px] font-semibold">
+                      <div className={p.erp_outstanding_total > 0 ? 'font-black text-amber-800 dark:text-amber-300' : 'text-emerald-700 font-bold'}>
+                        {p.erp_outstanding_total.toFixed(3)} TND
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        أقساط غير خالصة: {p.erp_unpaid_fees_count}
+                      </div>
                     </td>
                     <td className="p-3">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {canWrite && (
                           <button
                             type="button"
-                            onClick={() => openPaymentModal(p)}
+                            onClick={() => openVerifyModal(p)}
                             className="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black cursor-pointer"
                           >
-                            تعليم كخالص
+                            توثيق التفعيل
                           </button>
                         )}
                         <button
@@ -416,7 +471,7 @@ export default function ParentPaymentsPage() {
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full border border-slate-300 dark:border-slate-600 text-[11px] font-bold hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
                         >
                           <History className="w-3.5 h-3.5" />
-                          <span>السجل ({p.valid_payments_count})</span>
+                          <span>التفاصيل</span>
                         </button>
                       </div>
                     </td>
@@ -428,7 +483,7 @@ export default function ParentPaymentsPage() {
         </table>
       </div>
 
-      {/* Pagination */}
+      {/* ترقيم الصفحات */}
       {lastPage > 1 && (
         <div className="flex items-center justify-center gap-3 text-xs font-bold">
           <button
@@ -453,13 +508,13 @@ export default function ParentPaymentsPage() {
         </div>
       )}
 
-      {/* Modal: Record Payment */}
+      {/* نافذة توثيق التفعيل (بلا قبض مالي) */}
       {selectedParent && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 border border-black rounded-3xl max-w-md w-full p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-black text-slate-900 dark:text-white">
-                تسجيل دفعة — {selectedParent.name}
+                توثيق التفعيل — {selectedParent.name}
               </h2>
               <button
                 type="button"
@@ -470,56 +525,46 @@ export default function ParentPaymentsPage() {
               </button>
             </div>
 
+            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-semibold space-y-1">
+              <p className="font-black text-slate-800 dark:text-slate-100">ملخص المحاسبة (ERP — قراءة فقط):</p>
+              <p>• الدفعات المسجلة: {selectedParent.erp_payments_count} ({selectedParent.erp_paid_total.toFixed(3)} TND)</p>
+              <p>• المتبقي الحالي: {selectedParent.erp_outstanding_total.toFixed(3)} TND ({selectedParent.erp_unpaid_fees_count} قسط)</p>
+              <p className="text-amber-700 dark:text-amber-300 font-bold">
+                ملاحظة: هذا الإجراء يوثّق حالة التفعيل فقط ولا يسجّل أي مبلغ مالي في الخزينة.
+              </p>
+            </div>
+
             {!confirmOpen ? (
               <div className="space-y-3 text-xs">
                 <div>
-                  <label className="block font-bold mb-1">المبلغ (TND) *</label>
-                  <input
-                    type="number"
-                    step="0.001"
-                    min="0.001"
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    placeholder="مثال: 150.000"
-                    className="w-full p-2.5 rounded-xl border border-slate-300 font-mono"
-                    dir="ltr"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <div>
-                    <label className="block font-bold mb-1">تاريخ الدفع *</label>
-                    <input
-                      type="date"
-                      value={paidAt}
-                      onChange={(e) => setPaidAt(e.target.value)}
-                      className="w-full p-2.5 rounded-xl border border-slate-300"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold mb-1">الطريقة *</label>
-                    <select
-                      value={method}
-                      onChange={(e) => setMethod(e.target.value as PaymentMethod)}
-                      className="w-full p-2.5 rounded-xl border border-slate-300"
-                    >
-                      <option value="cash">نقداً</option>
-                      <option value="transfer">تحويل بنكي</option>
-                      <option value="other">أخرى</option>
-                    </select>
-                  </div>
-                </div>
-                <div>
-                  <label className="block font-bold mb-1">رقم الإيصال في الكراس</label>
+                  <label className="block font-bold mb-1">سبب التوثيق (إلزامي) *</label>
                   <input
                     type="text"
-                    value={receiptRef}
-                    onChange={(e) => setReceiptRef(e.target.value)}
-                    placeholder="مثال: K-2026-041"
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    placeholder="مثال: التثبت من السداد في نظام ERP"
                     className="w-full p-2.5 rounded-xl border border-slate-300"
                   />
                 </div>
+                {selectedParent.erp_recent_payments.length > 0 && (
+                  <div>
+                    <label className="block font-bold mb-1">ربط اختياري بدفعة ERP موجودة</label>
+                    <select
+                      value={linkedPaymentId}
+                      onChange={(e) => setLinkedPaymentId(e.target.value)}
+                      className="w-full p-2.5 rounded-xl border border-slate-300"
+                    >
+                      <option value="">— بدون ربط بدفعة محددة —</option>
+                      {selectedParent.erp_recent_payments.map((ep) => (
+                        <option key={ep.id} value={String(ep.id)}>
+                          #{ep.id} — {ep.amount.toFixed(3)} TND ({ep.payment_date}) {ep.reference ? `[${ep.reference}]` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 <div>
-                  <label className="block font-bold mb-1">ملاحظة</label>
+                  <label className="block font-bold mb-1">ملاحظة إضافية (اختياري)</label>
                   <textarea
                     rows={2}
                     value={note}
@@ -537,7 +582,7 @@ export default function ParentPaymentsPage() {
                   </button>
                   <button
                     type="button"
-                    disabled={!amount || Number(amount) <= 0}
+                    disabled={reason.trim().length < 3}
                     onClick={() => setConfirmOpen(true)}
                     className="px-4 py-2 rounded-full bg-emerald-600 text-white font-black disabled:opacity-40 cursor-pointer"
                   >
@@ -548,11 +593,10 @@ export default function ParentPaymentsPage() {
             ) : (
               <div className="space-y-4 text-xs">
                 <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 font-bold space-y-1">
-                  <p>تأكيد تسجيل الدفعة وتعليم الولي «خالص»:</p>
+                  <p>تأكيد توثيق تفعيل الولي (لا يسجّل قبضاً مالياً):</p>
                   <p>• الولي: {selectedParent.name} ({selectedParent.phone || '—'})</p>
-                  <p>• المبلغ: {amount} TND ({METHOD_LABELS[method]})</p>
-                  <p>• التاريخ: {paidAt}</p>
-                  {receiptRef && <p>• رقم الإيصال: {receiptRef}</p>}
+                  <p>• السبب: {reason}</p>
+                  {linkedPaymentId && <p>• دفعة ERP المربوطة: #{linkedPaymentId}</p>}
                 </div>
                 <div className="flex justify-end gap-2">
                   <button
@@ -566,10 +610,10 @@ export default function ParentPaymentsPage() {
                   <button
                     type="button"
                     disabled={submitting}
-                    onClick={() => void handleConfirmSave()}
+                    onClick={() => void handleConfirmVerify()}
                     className="px-4 py-2 rounded-full bg-black text-white font-black disabled:opacity-50 cursor-pointer"
                   >
-                    {submitting ? 'جاري الحفظ...' : 'تأكيد الحفظ النهائي'}
+                    {submitting ? 'جاري التوثيق...' : 'تأكيد التوثيق النهائي'}
                   </button>
                 </div>
               </div>
@@ -578,13 +622,13 @@ export default function ParentPaymentsPage() {
         </div>
       )}
 
-      {/* Modal: History & Soft Void */}
+      {/* نافذة التفاصيل (دفعات ERP + سجل التوثيق + إلغاء التوثيق) */}
       {historyParent && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-slate-900 border border-black rounded-3xl max-w-lg w-full p-5 space-y-4 max-h-[85vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-black text-slate-900 dark:text-white">
-                سجل دفعات — {historyParent.name}
+                تفاصيل التفعيل والسداد — {historyParent.name}
               </h2>
               <button
                 type="button"
@@ -595,80 +639,100 @@ export default function ParentPaymentsPage() {
               </button>
             </div>
 
+            {canWrite && (historyParent.activation_status === 'legacy_verified' || historyParent.payment_verified_at) && (
+              <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs space-y-2">
+                {!revokeOpen ? (
+                  <button
+                    type="button"
+                    onClick={() => setRevokeOpen(true)}
+                    className="inline-flex items-center gap-1.5 text-rose-700 font-black hover:underline cursor-pointer"
+                  >
+                    <Ban className="w-4 h-4" />
+                    <span>إلغاء توثيق التفعيل (إعادة الحالة السابقة)</span>
+                  </button>
+                ) : (
+                  <div className="space-y-2">
+                    <input
+                      type="text"
+                      value={revokeReason}
+                      onChange={(e) => setRevokeReason(e.target.value)}
+                      placeholder="سبب إلغاء التوثيق (إلزامي)..."
+                      className="w-full p-2 rounded-xl border border-rose-300 bg-white text-xs"
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={revoking || revokeReason.trim().length < 3}
+                        onClick={() => void handleRevokeSubmit()}
+                        className="px-3 py-1 rounded-full bg-rose-600 text-white text-[11px] font-black disabled:opacity-40 cursor-pointer"
+                      >
+                        {revoking ? 'جاري الإلغاء...' : 'تأكيد إلغاء التوثيق'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRevokeOpen(false);
+                          setRevokeReason('');
+                        }}
+                        className="px-3 py-1 rounded-full border border-slate-300 text-[11px] font-bold cursor-pointer"
+                      >
+                        تراجع
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {historyLoading ? (
               <p className="text-xs text-center text-slate-400 py-6 font-bold">جاري التحميل...</p>
-            ) : historyRows.length === 0 ? (
-              <p className="text-xs text-center text-slate-400 py-6 font-bold">لا توجد دفعات مسجلة.</p>
             ) : (
-              <div className="space-y-2.5">
-                {historyRows.map((pay) => (
-                  <div
-                    key={pay.id}
-                    className={`p-3 rounded-2xl border text-xs ${
-                      pay.voided_at ? 'bg-slate-50 border-slate-200 opacity-75' : 'bg-white border-slate-300'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-black">
-                        {pay.amount} {pay.currency} — {METHOD_LABELS[pay.method] || pay.method}
-                      </span>
-                      <span className="text-[11px] text-slate-500">{pay.paid_at.slice(0, 10)}</span>
-                    </div>
-                    {pay.receipt_ref && <p className="text-[11px] text-slate-600 mt-1">إيصال: {pay.receipt_ref}</p>}
-                    {pay.note && <p className="text-[11px] text-slate-600 mt-0.5">ملاحظة: {pay.note}</p>}
-                    {pay.voided_at ? (
-                      <p className="text-[11px] text-rose-700 font-bold mt-1">
-                        ملغاة ({pay.voided_at.slice(0, 10)}) — السبب: {pay.void_reason}
-                      </p>
-                    ) : canWrite ? (
-                      <div className="mt-2">
-                        {voidTarget?.id === pay.id ? (
-                          <div className="space-y-2">
-                            <input
-                              type="text"
-                              value={voidReason}
-                              onChange={(e) => setVoidReason(e.target.value)}
-                              placeholder="سبب الإلغاء الإلزامي..."
-                              className="w-full p-2 rounded-xl border border-rose-300 text-xs"
-                            />
-                            <div className="flex gap-2">
-                              <button
-                                type="button"
-                                disabled={voiding}
-                                onClick={() => void handleVoidSubmit()}
-                                className="px-3 py-1 rounded-full bg-rose-600 text-white text-[11px] font-black cursor-pointer"
-                              >
-                                {voiding ? 'جاري الإلغاء...' : 'تأكيد الإلغاء'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setVoidTarget(null);
-                                  setVoidReason('');
-                                }}
-                                className="px-3 py-1 rounded-full border border-slate-300 text-[11px] font-bold cursor-pointer"
-                              >
-                                تراجع
-                              </button>
-                            </div>
+              <div className="space-y-4 text-xs">
+                <div>
+                  <h3 className="font-black text-slate-800 dark:text-slate-100 mb-2">
+                    دفعات ERP المسجلة للأبناء (قراءة فقط — {erpPayments.length})
+                  </h3>
+                  {erpPayments.length === 0 ? (
+                    <p className="text-slate-400 font-semibold">لا توجد دفعات في نظام المحاسبة.</p>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {erpPayments.map((ep) => (
+                        <div key={ep.id} className="p-2.5 rounded-xl border border-slate-200 flex items-center justify-between">
+                          <div>
+                            <span className="font-black">#{ep.id} — {ep.amount.toFixed(3)} TND</span>
+                            {ep.reference && <span className="text-slate-500 mr-2">[{ep.reference}]</span>}
                           </div>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setVoidTarget(pay);
-                              setVoidReason('');
-                            }}
-                            className="inline-flex items-center gap-1 text-[11px] text-rose-600 font-bold hover:underline cursor-pointer"
-                          >
-                            <Ban className="w-3.5 h-3.5" />
-                            <span>إلغاء الدفعة (ناعم)</span>
-                          </button>
-                        )}
-                      </div>
-                    ) : null}
-                  </div>
-                ))}
+                          <span className="text-[11px] text-slate-500">{ep.payment_date}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <h3 className="font-black text-slate-800 dark:text-slate-100 mb-2">
+                    سجل تدقيق التوثيق ({auditLogs.length})
+                  </h3>
+                  {auditLogs.length === 0 ? (
+                    <p className="text-slate-400 font-semibold">لا توجد عمليات توثيق سابقة.</p>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {auditLogs.map((log) => (
+                        <div key={log.id} className="p-2.5 rounded-xl border border-slate-200 bg-slate-50 dark:bg-slate-800">
+                          <div className="flex items-center justify-between font-bold">
+                            <span>{log.action}</span>
+                            <span className="text-[10px] text-slate-500">{log.created_at?.slice(0, 16) || ''}</span>
+                          </div>
+                          {typeof log.details?.reason === 'string' && (
+                            <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
+                              السبب: {log.details.reason}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>
