@@ -7,10 +7,14 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve('C:/laragon/www/providence-pwa-live');
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT = path.resolve(__dirname, '..');
 const CONTENT_DIR = path.join(ROOT, 'src/modules/kids/content');
 const TYPES_FILE = path.join(ROOT, 'src/modules/kids/types.ts');
+const HOLIDAY_ACTIVITIES_FILE = path.join(ROOT, 'src/features/holiday-book/data/activities.ts');
 
 const BANNED_DIALECT = ['برشا', 'باش', 'شنوة', 'علاش', 'كيفاش', 'تنجم', 'ماكش', 'موش', 'برشة', 'ياسر', 'باهي', 'توا'];
 
@@ -71,12 +75,20 @@ function findMatchingBracket(text, startIdx) {
   return -1;
 }
 
+// Find key index supporting both unquoted (`key:`) and quoted (`"key":` / `'key':`) keys.
+function findKeyColonIndex(objText, key) {
+  const re = new RegExp(`(?:^|[,{\\s])(?:"${key}"|'${key}'|${key})\\s*:`);
+  const m = re.exec(objText);
+  if (!m) return -1;
+  return m.index + m[0].lastIndexOf(':');
+}
+
 // Extract the full array literal for a top-level key in an object's text.
 // key is an ASCII key name (e.g. 'questions', 'options').
 function extractArrayByKey(objText, key) {
-  const keyIdx = objText.indexOf(key + ':');
-  if (keyIdx < 0) return null;
-  const bracketStart = objText.indexOf('[', keyIdx);
+  const colonIdx = findKeyColonIndex(objText, key);
+  if (colonIdx < 0) return null;
+  const bracketStart = objText.indexOf('[', colonIdx + 1);
   if (bracketStart < 0) return null;
   const bracketEnd = findMatchingBracket(objText, bracketStart);
   if (bracketEnd < 0) return null;
@@ -86,9 +98,9 @@ function extractArrayByKey(objText, key) {
 // Extract the string value for a top-level key (single/double/backtick quoted).
 // Returns null when the key or a string value is not found.
 function extractStringByKey(objText, key) {
-  const keyIdx = objText.indexOf(key + ':');
-  if (keyIdx < 0) return null;
-  let i = keyIdx + key.length + 1; // just past the ':'
+  const colonIdx = findKeyColonIndex(objText, key);
+  if (colonIdx < 0) return null;
+  let i = colonIdx + 1; // just past the ':'
   while (i < objText.length && /\s/.test(objText[i])) i++;
   const open = objText[i];
   if (open !== '"' && open !== "'" && open !== '`') return null;
@@ -169,6 +181,42 @@ function checkBannedWords(text, ctx) {
       const start = Math.max(0, idx - 20);
       const end = Math.min(text.length, idx + w.length + 20);
       logError(ctx, `بanned dialect word "${w}" found near: "...${text.slice(start, end)}..."`);
+    }
+  }
+}
+
+// Evaluate simple numeric / fraction / binary arithmetic option strings (e.g. "1/2", "2/4", "2 + 5", "5 + 2").
+// Returns a normalized numeric string (6 decimals) or null if the option is not a pure numeric expression.
+function evaluateMathOptionValue(opt) {
+  const s = opt.trim().replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+  if (/^-?\d+(?:\.\d+)?$/.test(s)) {
+    return Number(s).toFixed(6);
+  }
+  const fracMatch = s.match(/^(-?\d+(?:\.\d+)?)\s*\/\s*(-?\d+(?:\.\d+)?)$/);
+  if (fracMatch) {
+    const denom = Number(fracMatch[2]);
+    if (denom !== 0) return (Number(fracMatch[1]) / denom).toFixed(6);
+  }
+  const binMatch = s.match(/^(-?\d+(?:\.\d+)?)\s*([+\-*])\s*(-?\d+(?:\.\d+)?)$/);
+  if (binMatch) {
+    const a = Number(binMatch[1]);
+    const op = binMatch[2];
+    const b = Number(binMatch[3]);
+    const val = op === '+' ? a + b : op === '-' ? a - b : a * b;
+    return val.toFixed(6);
+  }
+  return null;
+}
+
+function checkEquivalentMathOptions(options, ctx) {
+  const seen = new Map();
+  for (const opt of options) {
+    const val = evaluateMathOptionValue(opt);
+    if (val === null) continue;
+    if (seen.has(val)) {
+      logError(ctx, `Mathematically equivalent options: "${seen.get(val)}" and "${opt}" both equal ${Number(val)}`);
+    } else {
+      seen.set(val, opt);
     }
   }
 }
@@ -315,6 +363,7 @@ function validateGame(game, level) {
       if (optSet.size !== q.options.length) {
         logError(qctx, 'Duplicate options within question');
       }
+      checkEquivalentMathOptions(q.options, qctx);
     }
     if (q.correctIndex < 0 || (q.options && q.correctIndex >= q.options.length)) {
       logError(qctx, `correctIndex ${q.correctIndex} out of range for ${q.options?.length || 0} options`);
@@ -379,6 +428,7 @@ function validateStory(story, level) {
       if (optSet.size !== q.options.length) {
         logError(qctx, 'Duplicate options within question');
       }
+      checkEquivalentMathOptions(q.options, qctx);
     }
     if (q.correctIndex < 0 || (q.options && q.correctIndex >= q.options.length)) {
       logError(qctx, `correctIndex ${q.correctIndex} out of range for ${q.options?.length || 0} options`);
@@ -457,10 +507,79 @@ async function main() {
     }
   }
 
+  // Validate Holiday Book activities (regression checks for comparison display & MCQ integrity)
+  let totalHolidayActivities = 0;
+  console.log('\n--- Checking Holiday Book activities ---');
+  const hbContent = readFileSafe(HOLIDAY_ACTIVITIES_FILE);
+  if (!hbContent) {
+    logError('activities.ts', 'Holiday Book activities file not found: ' + HOLIDAY_ACTIVITIES_FILE);
+  } else {
+    const hbObjs = extractObjects(hbContent, 'HOLIDAY_ACTIVITIES');
+    totalHolidayActivities = hbObjs.length;
+    console.log(`  Found ${hbObjs.length} holiday book activity object(s)`);
+    const seenHbIds = new Set();
+    for (const { text } of hbObjs) {
+      const idStr = extractStringByKey(text, 'id');
+      const idNumMatch = text.match(/\bid\s*:\s*(\d+)/);
+      const id = idStr || (idNumMatch ? idNumMatch[1] : 'unknown');
+      const ctx = `HolidayBook #${id}`;
+      if (id === 'unknown') logError(ctx, 'Missing holiday book activity id');
+      else if (seenHbIds.has(id)) logError(ctx, `Duplicate holiday book id: ${id}`);
+      else seenHbIds.add(id);
+
+      const question = extractStringByKey(text, 'question') || '';
+      const choicesArrText = extractArrayByKey(text, 'choices');
+      const correctAnswerStr = extractStringByKey(text, 'correctAnswer');
+      const correctIdxMatch = text.match(/(?:"correctIndex"|'correctIndex'|correctIndex)\s*:\s*(\d+)/);
+      const visualText = (() => {
+        const vColon = findKeyColonIndex(text, 'visual');
+        if (vColon < 0) return '';
+        return extractStringByKey(text.slice(vColon + 1), 'text') || '';
+      })();
+
+      if (choicesArrText) {
+        const choices = parseStringArray(choicesArrText);
+        if (choices.length < 2) {
+          logError(ctx, `Expected at least 2 choices, got ${choices.length}`);
+        }
+        const optSet = new Set(choices.map(c => c.trim()));
+        if (optSet.size !== choices.length) {
+          logError(ctx, 'Duplicate choices within holiday book activity');
+        }
+        checkEquivalentMathOptions(choices, ctx);
+
+        if (correctAnswerStr !== null) {
+          const matches = choices.filter(c => c.trim() === correctAnswerStr.trim()).length;
+          if (matches !== 1) {
+            logError(ctx, `correctAnswer "${correctAnswerStr}" must match exactly 1 choice (matched ${matches})`);
+          }
+          if (correctIdxMatch) {
+            const cIdx = Number(correctIdxMatch[1]);
+            if (cIdx < 0 || cIdx >= choices.length) {
+              logError(ctx, `correctIndex ${cIdx} out of range for ${choices.length} choices`);
+            } else if (choices[cIdx].trim() !== correctAnswerStr.trim()) {
+              logError(ctx, `choices[${cIdx}] ("${choices[cIdx]}") !== correctAnswer ("${correctAnswerStr}")`);
+            }
+          }
+        }
+
+        // Comparison questions (choices include '>' and '<') must display both operands on screen
+        const isComparison = choices.includes('>') && choices.includes('<');
+        if (isComparison) {
+          const displayedNumbers = `${question} ${visualText}`.match(/\d+/g) || [];
+          if (displayedNumbers.length < 2) {
+            logError(ctx, `Comparison question must display both numbers in question or visual.text (found ${displayedNumbers.length})`);
+          }
+        }
+      }
+    }
+  }
+
   console.log('\n=== Summary ===');
   console.log(`Total games validated: ${totalGames} (expected ≥18 = 3 per level × 6)`);
   console.log(`Total stories validated: ${totalStories} (expected 6 = 1 per level × 6)`);
   console.log(`Total game questions: ${totalGameQuestions} (expected 90 = 5 × 18) | Total story questions: ${totalStoryQuestions} (expected 30 = 5 × 6)`);
+  console.log(`Total holiday book activities validated: ${totalHolidayActivities}`);
 
   if (errors.length > 0) {
     console.log('\n❌ VALIDATION FAILED — Errors:');

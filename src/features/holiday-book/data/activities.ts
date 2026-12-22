@@ -1089,10 +1089,14 @@ export const HOLIDAY_ACTIVITIES: HolidayActivity[] = [
     "modeKey": "compare",
     "lessonKey": "compare",
     "orig": false,
-    "question": "أَختار العلامة المناسبة بين العددين ⭐",
+    "question": "أَختار العلامة المناسبة بين العددين ⭐: 4 ___ 2",
     "spoken": "أَختار العلامة المناسبة بين أربعة واثنين",
     "explain": "4 أكبر من 2",
     "type": "choice",
+    "visual": {
+      "kind": "amount",
+      "text": "4   ؟   2"
+    },
     "choices": [
       ">",
       "<",
@@ -1106,10 +1110,14 @@ export const HOLIDAY_ACTIVITIES: HolidayActivity[] = [
     "modeKey": "compare",
     "lessonKey": "compare",
     "orig": false,
-    "question": "أَختار العلامة المناسبة بين العددين 🍓",
+    "question": "أَختار العلامة المناسبة بين العددين 🍓: 3 ___ 7",
     "spoken": "أَختار العلامة المناسبة بين ثلاثة وسبعة",
     "explain": "3 أصغر من 7",
     "type": "choice",
+    "visual": {
+      "kind": "amount",
+      "text": "3   ؟   7"
+    },
     "choices": [
       ">",
       "<",
@@ -1123,10 +1131,14 @@ export const HOLIDAY_ACTIVITIES: HolidayActivity[] = [
     "modeKey": "compare",
     "lessonKey": "compare",
     "orig": false,
-    "question": "أَختار العلامة المناسبة بين العددين 🎈",
+    "question": "أَختار العلامة المناسبة بين العددين 🎈: 5 ___ 5",
     "spoken": "أَختار العلامة المناسبة بين خمسة وخمسة",
     "explain": "5 يساوي 5",
     "type": "choice",
+    "visual": {
+      "kind": "amount",
+      "text": "5   ؟   5"
+    },
     "choices": [
       ">",
       "<",
@@ -1372,7 +1384,7 @@ export const HOLIDAY_ACTIVITIES: HolidayActivity[] = [
     "lessonKey": "coins",
     "orig": false,
     "question": "كم يساوي المبلغ؟ 2 مي + 2 مي = ؟",
-    "spoken": "كم يساوي اثنان زائد اثنان؟",
+    "spoken": "كم يساوي اثنان زائد اثنين؟",
     "explain": "2 + 2 = 4 مي",
     "type": "choice",
     "visual": {
@@ -1432,7 +1444,7 @@ export const HOLIDAY_ACTIVITIES: HolidayActivity[] = [
     "lessonKey": "coins",
     "orig": false,
     "question": "كم يساوي المبلغ؟ 5 مي + 2 مي = ؟",
-    "spoken": "كم يساوي خمسة زائد اثنان؟",
+    "spoken": "كم يساوي خمسة زائد اثنين؟",
     "explain": "5 + 2 = 7 مي",
     "type": "choice",
     "visual": {
